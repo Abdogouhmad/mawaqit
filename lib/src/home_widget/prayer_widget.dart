@@ -49,7 +49,6 @@ const HWWidget _clockData = HWDataOnly([
   HWString('prayerTimes', defaultValue: ''),
   HWString('prayerNames', defaultValue: ''),
   HWString('clockTimeLabels', defaultValue: ''),
-  HWString('clockHijri', defaultValue: ''),
   HWString('countdownPrefix', defaultValue: 'in '),
   HWString('countdownUnits', defaultValue: ''),
 ]);
@@ -117,37 +116,6 @@ const HWWidget _time = HWText(
     color: _secondary,
     fontWeight: HWFontWeight.w500,
   ),
-);
-
-const HWWidget _hijri = HWBoolConditional(
-  data: HWBool('showHijri', defaultValue: true),
-  whenTrue: HWText(
-    HWString('hijriDate', defaultValue: ''),
-    textAlign: HWTextAlign.end,
-    style: HWRoleTextStyle(
-      role: HWTextStyleRole.captionSmall,
-      fontSize: WidgetTokens.textMetaSp,
-      color: _secondary,
-    ),
-  ),
-  whenFalse: HWSizedBox.shrink(),
-);
-
-/// Short enough to share the sequence row at 200% text; the full explanation
-/// lives in Settings → Home-screen widget, where there is room to read it.
-const HWWidget _tapHint = HWBoolConditional(
-  data: HWBool('showQuickActions', defaultValue: true),
-  whenTrue: HWText.localized(
-    {'en': 'Times', 'fr': 'Horaires', 'ar': 'المواقيت'},
-    textAlign: HWTextAlign.end,
-    style: HWRoleTextStyle(
-      role: HWTextStyleRole.captionSmall,
-      fontSize: WidgetTokens.textMetaSp,
-      color: _secondary,
-      fontWeight: HWFontWeight.w500,
-    ),
-  ),
-  whenFalse: HWSizedBox.shrink(),
 );
 
 // ─────────────────────────── Five-dot sequence ──────────────────────────────
@@ -297,38 +265,31 @@ const HWWidget _amoledDots = HWRow(
 
 // ─────────────────────────────── Card shells ────────────────────────────────
 
-/// One top line instead of a stacked brand block. The icon carries the mark;
-/// the location and optional Hijri date share the line in their logical order.
+/// Brand mark and location share one quiet top line. Nothing else sits there:
+/// a 2×2 card has no room for a second date without crowding the prayer.
 const HWWidget _topLine = HWSizedBox(
   width: double.infinity,
   child: HWRow(
-    mainAxisAlignment: HWMainAxisAlignment.spaceBetween,
     crossAxisAlignment: HWCrossAxisAlignment.center,
     children: [
-      HWRow(
-        crossAxisAlignment: HWCrossAxisAlignment.center,
-        children: [
-          _brandMark,
-          HWPadding(
-            padding: HWEdgeInsets.only(left: WidgetTokens.spaceXxs),
-            child: _location,
-          ),
-        ],
+      _brandMark,
+      HWPadding(
+        padding: HWEdgeInsets.only(left: WidgetTokens.spaceXxs),
+        child: _location,
       ),
-      _hijri,
     ],
   ),
 );
 
-/// Absolute time, five-dot sequence and the short route hint share the last
-/// row. Wrapping it in an infinite-width box lets `spaceBetween` spread the
-/// three groups in Glance; each group is small enough for a 110dp cell.
+/// Absolute time and the five-dot sequence share the last row. Wrapping it in
+/// an infinite-width box lets `spaceBetween` spread the two groups in Glance;
+/// each is small enough for a 110dp cell.
 const HWWidget _standardFooter = HWSizedBox(
   width: double.infinity,
   child: HWRow(
     mainAxisAlignment: HWMainAxisAlignment.spaceBetween,
     crossAxisAlignment: HWCrossAxisAlignment.center,
-    children: [_time, _standardDots, _tapHint],
+    children: [_time, _standardDots],
   ),
 );
 const HWWidget _amoledFooter = HWSizedBox(
@@ -336,12 +297,12 @@ const HWWidget _amoledFooter = HWSizedBox(
   child: HWRow(
     mainAxisAlignment: HWMainAxisAlignment.spaceBetween,
     crossAxisAlignment: HWCrossAxisAlignment.center,
-    children: [_time, _amoledDots, _tapHint],
+    children: [_time, _amoledDots],
   ),
 );
 
-/// Every fact lives in one fixed 2×2 card: identity (location + Hijri), signal
-/// (prayer + countdown), detail (absolute time + sequence + Times hint). The
+/// Every fact lives in one fixed 2×2 card: identity (brand + location), signal
+/// (prayer + countdown) and detail (absolute time + five-prayer sequence). The
 /// two palettes differ only in the canvas and dot tints.
 const HWWidget _standardCard = HWSizedBox.expand(
   child: HWDecoratedBox(
@@ -411,9 +372,9 @@ const HWWidget _card = HWBoolConditional(
   // manifest), so nothing else tries to interpret this scheme.
   widgetUrl: WidgetTokens.launchUrl,
 
-  // Gallery entries and any `HWText.localized` strings ship as real
-  // values-* string resources, so the launcher preview follows the system
-  // language in all three supported locales.
+  // Gallery entries and localized preview labels ship as real values-*
+  // string resources, so the launcher preview follows the system language in
+  // all three supported locales.
   localization: HomeWidgetLocalization(
     defaultLocale: 'en',
     supportedLocales: ['en', 'fr', 'ar'],

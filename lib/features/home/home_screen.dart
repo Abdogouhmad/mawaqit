@@ -10,6 +10,7 @@ import 'package:mawaqit/data/models/prayer_time.dart';
 import 'package:mawaqit/features/home/home_controller.dart';
 import 'package:mawaqit/features/home/widgets/alarm_access_gate.dart';
 import 'package:mawaqit/features/home/widgets/countdown_hero.dart';
+import 'package:mawaqit/features/home/widgets/home_prayer_list.dart';
 import 'package:mawaqit/features/settings/settings_controller.dart';
 import 'package:mawaqit/l10n/enum_localization.dart';
 import 'package:mawaqit/l10n/gen/app_localizations.dart';
@@ -20,13 +21,13 @@ import 'package:mawaqit/shared/ui/app_icon_button.dart';
 import 'package:mawaqit/shared/ui/app_loading_state.dart';
 import 'package:mawaqit/shared/ui/ui_text.dart';
 
-/// The Home tab: one answer and one action.
+/// The Home tab: the next prayer, then a quiet day at a glance.
 ///
-/// The countdown hero and a single mute control are the whole screen. The
-/// five-row schedule, solar figures and method footers now live in Times, where
-/// there is room to read them; Home keeps only what someone glances at on the
-/// way out of the door. The per-second clock is read by [_LiveCountdown], never
-/// by this body, so a tick repaints only the countdown leaf.
+/// A countdown hero and its single mute action answer "what is next?" before
+/// a minimal five-prayer list answers "what is the rest of today?". Solar
+/// figures and the method footer stay in Times, where there is room to read
+/// them. The per-second clock is read by [_LiveCountdown], never by this body,
+/// so a tick repaints only the countdown leaf.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key, this.onOpenTimes, this.onOpenSettings});
 
@@ -190,6 +191,8 @@ class _HomeBody extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         _NextPrayerMute(nextPrayer: state.nextPrayer),
+        const SizedBox(height: AppSpacing.block),
+        HomePrayerList(day: day, now: state.now, nextPrayer: state.nextPrayer),
       ],
     );
   }

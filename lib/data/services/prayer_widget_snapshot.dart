@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:mawaqit/core/utils/hijri_dates.dart';
 import 'package:mawaqit/core/utils/time_formatter.dart';
 import 'package:mawaqit/data/models/app_settings.dart';
 import 'package:mawaqit/data/models/prayer_time.dart';
@@ -22,16 +21,12 @@ class PrayerWidgetSnapshot {
     required this.nextPrayerName,
     required this.nextPrayerTime,
     required this.nextPrayerCountdown,
-    required this.hijriDate,
     required this.amoled,
-    required this.showHijri,
-    required this.showQuickActions,
     required this.activeKind,
     required this.pastKinds,
     required this.clockEntries,
     required this.clockNames,
     required this.clockTimeLabels,
-    required this.clockHijri,
     required this.countdownPrefix,
     required this.countdownUnits,
   });
@@ -40,10 +35,7 @@ class PrayerWidgetSnapshot {
   final String nextPrayerName;
   final String nextPrayerTime;
   final String nextPrayerCountdown;
-  final String hijriDate;
   final bool amoled;
-  final bool showHijri;
-  final bool showQuickActions;
   final PrayerKind activeKind;
   final Set<PrayerKind> pastKinds;
 
@@ -58,9 +50,6 @@ class PrayerWidgetSnapshot {
   /// settings, so Dart sends the labels alongside the epochs.
   final String clockTimeLabels;
 
-  /// Today's and tomorrow's Hijri line, in the same order as [clockEntries]'s
-  /// two days. Only the sixth occurrence (tomorrow's Fajr) needs the second one.
-  final String clockHijri;
   final String countdownPrefix;
   final String countdownUnits;
 
@@ -97,8 +86,6 @@ class PrayerWidgetSnapshot {
       for (final kind in PrayerKind.values)
         if (day.prayer(kind)?.time.isBefore(now) ?? false) kind,
     };
-    final hijriDate = _hijri(now, l10n);
-
     // Tomorrow's Fajr closes the sequence: after Isha the widget must roll the
     // accent dot onto a *future* occurrence, not back onto today's past Fajr.
     final entries = <PrayerTime>[
@@ -115,12 +102,9 @@ class PrayerWidgetSnapshot {
       nextPrayerCountdown: l10n.widgetIn(
         TimeFormatter.longCountdown(countdown),
       ),
-      hijriDate: hijriDate,
       // True black only makes sense in dark mode; a light-theme AMOLED flag is
       // remembered but deliberately not applied to the widget either.
       amoled: settings.amoled && darkThemeEffective,
-      showHijri: settings.widgetShowHijri,
-      showQuickActions: settings.widgetShowQuickActions,
       activeKind: next.kind,
       pastKinds: pastKinds,
       clockEntries: entries,
@@ -128,10 +112,6 @@ class PrayerWidgetSnapshot {
       clockTimeLabels: entries
           .map((e) => TimeFormatter.clock(e.time))
           .join(';'),
-      clockHijri: [
-        hijriDate,
-        _hijri(day.date.add(const Duration(days: 1)), l10n),
-      ].join(';'),
       countdownPrefix: l10n.widgetIn(''),
       countdownUnits: jsonEncode({
         'd': l10n.unitDays,
@@ -148,26 +128,5 @@ class PrayerWidgetSnapshot {
     if (raw == null || raw.trim().isEmpty) return '—';
     final first = raw.split(',').first.trim();
     return first.isEmpty ? '—' : first;
-  }
-
-  /// Hijri date with month names from the app catalogue, not the `hijri`
-  /// package's English/Arabic-only table.
-  static String _hijri(DateTime date, AppLocalizations l10n) {
-    final h = HijriDates.full(date);
-    final months = [
-      l10n.hijriMonth1,
-      l10n.hijriMonth2,
-      l10n.hijriMonth3,
-      l10n.hijriMonth4,
-      l10n.hijriMonth5,
-      l10n.hijriMonth6,
-      l10n.hijriMonth7,
-      l10n.hijriMonth8,
-      l10n.hijriMonth9,
-      l10n.hijriMonth10,
-      l10n.hijriMonth11,
-      l10n.hijriMonth12,
-    ];
-    return '${h.day} ${months[(h.month - 1).clamp(0, 11)]} ${h.year}';
   }
 }

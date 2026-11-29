@@ -198,9 +198,9 @@ class UpdateNotifier extends Notifier<UpdateState> {
     _checkGeneration++;
     final last = await _store.lastUpdateCheck();
     final result = await _store.lastUpdateCheckResult();
-    final dismissed = await _store.dismissedVersion();
-    final autoCheck = await _store.autoCheckEnabled();
     final channel = await _store.channel();
+    final dismissed = await _store.dismissedVersion(channel);
+    final autoCheck = await _store.autoCheckEnabled();
     if (!ref.mounted) return;
     if (last != null) {
       ref.read(lastUpdateCheckProvider.notifier).state = last;
@@ -257,7 +257,7 @@ class UpdateNotifier extends Notifier<UpdateState> {
       return;
     }
 
-    final dismissed = await _store.dismissedVersion();
+    final dismissed = await _store.dismissedVersion(channel);
     if (!ref.mounted || generation != _checkGeneration) return;
     state = state.copyWith(
       status: outcome == UpdateCheckResult.upToDate
@@ -293,7 +293,7 @@ class UpdateNotifier extends Notifier<UpdateState> {
     }
     final identity = updateIdentity(manifest.latestVersionName, channel);
     try {
-      final notified = await _store.lastUpdateNotifiedVersion();
+      final notified = await _store.lastUpdateNotifiedVersion(channel);
       if (generation != _checkGeneration) return;
       if (isSameUpdateIdentity(notified, manifest.latestVersionName, channel)) {
         return;
@@ -313,7 +313,7 @@ class UpdateNotifier extends Notifier<UpdateState> {
         ),
       );
       if (posted && generation == _checkGeneration) {
-        await _store.saveLastUpdateNotifiedVersion(identity);
+        await _store.saveLastUpdateNotifiedVersion(identity, channel);
       }
     } on Object catch (_) {
       // A failed notification must never surface as an update check error.
@@ -370,10 +370,11 @@ class UpdateNotifier extends Notifier<UpdateState> {
 
   /// Switches the release channel, persists the choice and re-checks at once.
   ///
-  /// Clearing the dismissed version and stale release prevents a banner
-  /// dismissed on one channel from hiding a release on the other. A switch is
-  /// never a downgrade: Android refuses an older versionCode anyway, and the
-  /// check reports "up to date" when the new channel has nothing newer.
+  /// Each channel keeps its own dismissal and notification bookkeeping, so a
+  /// banner dismissed on stable stays dismissed when the user visits beta and
+  /// comes back, without hiding a release on the other track. A switch is never
+  /// a downgrade: Android refuses an older versionCode anyway, and the check
+  /// reports "up to date" when the new channel has nothing newer.
   Future<void> setChannel(UpdateChannel channel) async {
     if (state.channel == channel) return;
     // The selector also disables the toggle while downloading, but that is a UI
@@ -386,14 +387,15 @@ class UpdateNotifier extends Notifier<UpdateState> {
     // it cannot commit its result after the switch; the new check below wins.
     _checkGeneration++;
     await _store.saveChannel(channel);
-    await _store.clearDismissedVersion();
+    final dismissed = await _store.dismissedVersion(channel);
     if (!ref.mounted) return;
     state = state.copyWith(
       channel: channel,
       status: UpdateStatus.idle,
       clearManifest: true,
       clearCheckResult: true,
-      clearDismissedVersion: true,
+      dismissedVersion: dismissed,
+      clearDismissedVersion: dismissed == null,
       clearError: true,
     );
     await checkForUpdates(userInitiated: false);
@@ -404,7 +406,7 @@ class UpdateNotifier extends Notifier<UpdateState> {
     final manifest = state.manifest;
     if (manifest == null) return;
     final identity = updateIdentity(manifest.latestVersionName, state.channel);
-    await _store.saveDismissedVersion(identity);
+    await _store.saveDismissedVersion(identity, state.channel);
     if (!ref.mounted) return;
     state = state.copyWith(dismissedVersion: identity);
   }

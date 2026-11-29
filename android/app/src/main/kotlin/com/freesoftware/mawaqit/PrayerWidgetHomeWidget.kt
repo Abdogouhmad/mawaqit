@@ -60,7 +60,7 @@ class PrayerWidgetHomeWidget : GlanceAppWidget() {
     val hwPreviewData =
         PrayerWidgetData.fromPreferences(HomeWidgetPlugin.getData(context))
     return listOf(
-      "38be3f50",
+      "71bff693",
       hwLocales.joinToString(","),
       hwPreviewData.toString(),
     ).joinToString("|")
@@ -81,16 +81,8 @@ class PrayerWidgetHomeWidget : GlanceAppWidget() {
                         ) {
                             Column(modifier = GlanceModifier.fillMaxSize().padding(start = 4.0.dp, top = 4.0.dp, end = 4.0.dp, bottom = 4.0.dp), horizontalAlignment = Alignment.Start) {
                                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Image(modifier = GlanceModifier.size(16.dp), provider = ImageProvider(HomeWidgetFonts.iconBitmap(context, R.font.hw_font_prayer_widget__icons_materialicons, 0xF0355, 16f)), contentDescription = null, colorFilter = ColorFilter.tint(ColorProvider(day = Color(0xFF0F5C4A), night = Color(0xFF4ADE80))))
-                                        Text(modifier = GlanceModifier.padding(start = 2.0.dp, top = 0.0.dp, end = 0.0.dp, bottom = 0.0.dp), text = widgetData.locationShort ?: "", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Medium))
-                                    }
-                                    Spacer(modifier = GlanceModifier.defaultWeight())
-                                    if (widgetData.showHijri == true) {
-                                        Text(text = widgetData.hijriDate ?: "", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.End))
-                                    } else {
-
-                                    }
+                                    Image(modifier = GlanceModifier.size(16.dp), provider = ImageProvider(HomeWidgetFonts.iconBitmap(context, R.font.hw_font_prayer_widget__icons_materialicons, 0xF0355, 16f)), contentDescription = null, colorFilter = ColorFilter.tint(ColorProvider(day = Color(0xFF0F5C4A), night = Color(0xFF4ADE80))))
+                                    Text(modifier = GlanceModifier.padding(start = 2.0.dp, top = 0.0.dp, end = 0.0.dp, bottom = 0.0.dp), text = widgetData.locationShort ?: "", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Medium))
                                 }
                                 Spacer(modifier = GlanceModifier.defaultWeight())
                                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -152,12 +144,6 @@ class PrayerWidgetHomeWidget : GlanceAppWidget() {
                                                 Image(modifier = GlanceModifier.size(6.dp), provider = ImageProvider(HomeWidgetFonts.iconBitmap(context, R.font.hw_font_prayer_widget__icons_materialicons, 0xE163, 6f)), contentDescription = null, colorFilter = ColorFilter.tint(ColorProvider(day = Color(0x445A655D), night = Color(0x445A655D))))
                                             }
                                         }
-                                    }
-                                    Spacer(modifier = GlanceModifier.defaultWeight())
-                                    if (widgetData.showQuickActions == true) {
-                                        Text(text = context.getString(R.string.home_widget_prayer_widget_t_f39c05de), style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.End))
-                                    } else {
-
                                     }
                                 }
                             }
@@ -172,16 +158,8 @@ class PrayerWidgetHomeWidget : GlanceAppWidget() {
                         ) {
                             Column(modifier = GlanceModifier.fillMaxSize().padding(start = 4.0.dp, top = 4.0.dp, end = 4.0.dp, bottom = 4.0.dp), horizontalAlignment = Alignment.Start) {
                                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Image(modifier = GlanceModifier.size(16.dp), provider = ImageProvider(HomeWidgetFonts.iconBitmap(context, R.font.hw_font_prayer_widget__icons_materialicons, 0xF0355, 16f)), contentDescription = null, colorFilter = ColorFilter.tint(ColorProvider(day = Color(0xFF0F5C4A), night = Color(0xFF4ADE80))))
-                                        Text(modifier = GlanceModifier.padding(start = 2.0.dp, top = 0.0.dp, end = 0.0.dp, bottom = 0.0.dp), text = widgetData.locationShort ?: "", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Medium))
-                                    }
-                                    Spacer(modifier = GlanceModifier.defaultWeight())
-                                    if (widgetData.showHijri == true) {
-                                        Text(text = widgetData.hijriDate ?: "", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.End))
-                                    } else {
-
-                                    }
+                                    Image(modifier = GlanceModifier.size(16.dp), provider = ImageProvider(HomeWidgetFonts.iconBitmap(context, R.font.hw_font_prayer_widget__icons_materialicons, 0xF0355, 16f)), contentDescription = null, colorFilter = ColorFilter.tint(ColorProvider(day = Color(0xFF0F5C4A), night = Color(0xFF4ADE80))))
+                                    Text(modifier = GlanceModifier.padding(start = 2.0.dp, top = 0.0.dp, end = 0.0.dp, bottom = 0.0.dp), text = widgetData.locationShort ?: "", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Medium))
                                 }
                                 Spacer(modifier = GlanceModifier.defaultWeight())
                                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -243,12 +221,6 @@ class PrayerWidgetHomeWidget : GlanceAppWidget() {
                                                 Image(modifier = GlanceModifier.size(6.dp), provider = ImageProvider(HomeWidgetFonts.iconBitmap(context, R.font.hw_font_prayer_widget__icons_materialicons, 0xE163, 6f)), contentDescription = null, colorFilter = ColorFilter.tint(ColorProvider(day = Color(0x336F7A72), night = Color(0x338A918C))))
                                             }
                                         }
-                                    }
-                                    Spacer(modifier = GlanceModifier.defaultWeight())
-                                    if (widgetData.showQuickActions == true) {
-                                        Text(text = context.getString(R.string.home_widget_prayer_widget_t_f39c05de), style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.End))
-                                    } else {
-
                                     }
                                 }
                             }
@@ -264,8 +236,6 @@ class PrayerWidgetHomeWidget : GlanceAppWidget() {
 data class PrayerWidgetData(
     val amoled: Boolean? = null,
     val locationShort: String? = null,
-    val showHijri: Boolean? = null,
-    val hijriDate: String? = null,
     val nextPrayerName: String? = null,
     val nextPrayerCountdown: String? = null,
     val nextPrayerTime: String? = null,
@@ -279,12 +249,10 @@ data class PrayerWidgetData(
     val maghribIsPast: Boolean? = null,
     val ishaIsActive: Boolean? = null,
     val ishaIsPast: Boolean? = null,
-    val showQuickActions: Boolean? = null,
     val nextPrayerAt: String? = null,
     val prayerTimes: String? = null,
     val prayerNames: String? = null,
     val clockTimeLabels: String? = null,
-    val clockHijri: String? = null,
     val countdownPrefix: String? = null,
     val countdownUnits: String? = null,
 ) {
@@ -295,8 +263,6 @@ data class PrayerWidgetData(
             return PrayerWidgetData(
                 amoled = if (prefs.contains("${PREFERENCES_PREFIX}.amoled")) prefs.getBoolean("${PREFERENCES_PREFIX}.amoled", false) else false,
                 locationShort = prefs.getString("${PREFERENCES_PREFIX}.locationShort", "—"),
-                showHijri = if (prefs.contains("${PREFERENCES_PREFIX}.showHijri")) prefs.getBoolean("${PREFERENCES_PREFIX}.showHijri", false) else true,
-                hijriDate = prefs.getString("${PREFERENCES_PREFIX}.hijriDate", ""),
                 nextPrayerName = prefs.getString("${PREFERENCES_PREFIX}.nextPrayerName", "—"),
                 nextPrayerCountdown = prefs.getString("${PREFERENCES_PREFIX}.nextPrayerCountdown", "—"),
                 nextPrayerTime = prefs.getString("${PREFERENCES_PREFIX}.nextPrayerTime", "—"),
@@ -310,12 +276,10 @@ data class PrayerWidgetData(
                 maghribIsPast = if (prefs.contains("${PREFERENCES_PREFIX}.maghribIsPast")) prefs.getBoolean("${PREFERENCES_PREFIX}.maghribIsPast", false) else false,
                 ishaIsActive = if (prefs.contains("${PREFERENCES_PREFIX}.ishaIsActive")) prefs.getBoolean("${PREFERENCES_PREFIX}.ishaIsActive", false) else false,
                 ishaIsPast = if (prefs.contains("${PREFERENCES_PREFIX}.ishaIsPast")) prefs.getBoolean("${PREFERENCES_PREFIX}.ishaIsPast", false) else false,
-                showQuickActions = if (prefs.contains("${PREFERENCES_PREFIX}.showQuickActions")) prefs.getBoolean("${PREFERENCES_PREFIX}.showQuickActions", false) else true,
                 nextPrayerAt = prefs.getString("${PREFERENCES_PREFIX}.nextPrayerAt", ""),
                 prayerTimes = prefs.getString("${PREFERENCES_PREFIX}.prayerTimes", ""),
                 prayerNames = prefs.getString("${PREFERENCES_PREFIX}.prayerNames", ""),
                 clockTimeLabels = prefs.getString("${PREFERENCES_PREFIX}.clockTimeLabels", ""),
-                clockHijri = prefs.getString("${PREFERENCES_PREFIX}.clockHijri", ""),
                 countdownPrefix = prefs.getString("${PREFERENCES_PREFIX}.countdownPrefix", "in "),
                 countdownUnits = prefs.getString("${PREFERENCES_PREFIX}.countdownUnits", ""),
             )

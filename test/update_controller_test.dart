@@ -97,9 +97,43 @@ void main() {
 
     expect(
       (await SharedPreferences.getInstance()).getString(
-        UpdateStore.kDismissedVersionKey,
+        '${UpdateStore.kDismissedVersionKey}_beta',
       ),
       updateIdentity('1.2.0', UpdateChannel.beta),
+    );
+  });
+
+  test('a beta detour does not resurrect a dismissed stable banner', () async {
+    final container = ProviderContainer(
+      overrides: [
+        updateServiceProvider.overrideWithValue(
+          _QueueService([
+            Future<UpdateManifest?>.value(),
+            Future<UpdateManifest?>.value(),
+          ]),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final notifier = container.read(updateProvider.notifier);
+    notifier.state = UpdateState(
+      status: UpdateStatus.available,
+      manifest: release('1.3.0'),
+      checkResult: UpdateCheckResult.updateAvailable,
+    );
+
+    await notifier.dismissUpdateBanner();
+    final identity = updateIdentity('1.3.0', UpdateChannel.stable);
+    await notifier.setChannel(UpdateChannel.beta);
+    expect(container.read(updateProvider).dismissedVersion, isNull);
+    await notifier.setChannel(UpdateChannel.stable);
+
+    expect(container.read(updateProvider).dismissedVersion, identity);
+    expect(
+      (await SharedPreferences.getInstance()).getString(
+        UpdateStore.kDismissedVersionKey,
+      ),
+      identity,
     );
   });
 }

@@ -5,7 +5,6 @@ import 'package:mawaqit/core/const/prayer_keys.dart';
 import 'package:mawaqit/core/navigation/app_shell.dart';
 import 'package:mawaqit/core/ui/theme/app_tokens.dart';
 import 'package:mawaqit/features/home/home_controller.dart';
-import 'package:mawaqit/features/settings/settings_controller.dart';
 import 'package:mawaqit/l10n/gen/app_localizations.dart';
 import 'package:mawaqit/providers/providers.dart';
 import 'package:mawaqit/shared/components/section_header.dart';
@@ -18,20 +17,18 @@ import 'package:mawaqit/src/home_widget/prayer_widget.home_widget.dart';
 
 /// Settings → Home-screen widget.
 ///
-/// The launcher owns widget size, so this screen explains how to choose it
-/// rather than offering a control that would do nothing. What it *can* own is
-/// the snapshot content (Hijri line, quick-action hint) and the two quick
-/// actions: opening Times and silencing the next adhan. Glance generates a
-/// single root tap target, so per-button widget actions would need hand-written
-/// native code; keeping them here makes them work on every Android version.
+/// The card is fixed at 2×2 and deliberately shows only the facts needed at a
+/// glance, so there are no content switches that would change nothing on the
+/// launcher. This screen owns the two quick actions — opening Times and
+/// silencing the next adhan — and a preview refresh. Glance generates a single
+/// root tap target, so per-button widget actions would need hand-written native
+/// code; keeping them here makes them work on every Android version.
 class WidgetSettingsScreen extends ConsumerWidget {
   const WidgetSettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final asyncSettings = ref.watch(settingsProvider);
-    final settings = asyncSettings.value;
 
     // The next occurrence can be tomorrow's Fajr. Its date belongs to the
     // occurrence, not to `home.now` — after Isha those are different days, and
@@ -83,46 +80,9 @@ class WidgetSettingsScreen extends ConsumerWidget {
                 description: l10n.widgetDesc,
                 icon: Icons.widgets_outlined,
               ),
-              SettingsGroup(
-                children: [
-                  SettingsRow(
-                    icon: Icons.calendar_month_outlined,
-                    title: l10n.widgetHijriDate,
-                    subtitle: l10n.widgetHijriDateHint,
-                    trailing: Switch(
-                      value: settings?.widgetShowHijri ?? true,
-                      onChanged: settings == null
-                          ? null
-                          : (value) => ref
-                                .read(settingsProvider.notifier)
-                                .save(
-                                  settings.copyWith(widgetShowHijri: value),
-                                ),
-                    ),
-                  ),
-                  SettingsRow(
-                    icon: Icons.bolt_outlined,
-                    title: l10n.widgetQuickActions,
-                    subtitle: l10n.widgetQuickActionsHint,
-                    trailing: Switch(
-                      value: settings?.widgetShowQuickActions ?? true,
-                      onChanged: settings == null
-                          ? null
-                          : (value) => ref
-                                .read(settingsProvider.notifier)
-                                .save(
-                                  settings.copyWith(
-                                    widgetShowQuickActions: value,
-                                  ),
-                                ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.mega),
               SectionHeader(
                 label: l10n.widgetQuickActions,
-                description: l10n.widgetSizeHint,
+                description: l10n.widgetQuickActionsHint,
                 icon: Icons.bolt_outlined,
               ),
               SettingsGroup(

@@ -50,8 +50,11 @@ void main() {
           expect(find.text(l10n.widgetTitle), findsWidgets);
           expect(find.text(l10n.widgetOpenTimes), findsOneWidget);
           expect(find.text(l10n.widgetSilenceAdhan), findsOneWidget);
-          expect(find.text(l10n.widgetHijriDateHint), findsOneWidget);
+          // The simplified card has no Hijri/content switches; its settings
+          // screen only explains the fixed size and the two real actions.
+          expect(find.text(l10n.widgetHijriDateHint), findsNothing);
           expect(find.text(l10n.widgetQuickActionsHint), findsOneWidget);
+          expect(find.text(l10n.widgetSizeHint), findsOneWidget);
         });
       }
     }

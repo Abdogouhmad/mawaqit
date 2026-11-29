@@ -72,23 +72,6 @@ void main() {
     expect(build(light).amoled, isFalse);
   });
 
-  test('visibility flags round-trip from settings', () {
-    const settings = AppSettings(
-      widgetShowHijri: false,
-      widgetShowQuickActions: false,
-    );
-    final snapshot = build(settings);
-    expect(snapshot.showHijri, isFalse);
-    expect(snapshot.showQuickActions, isFalse);
-    expect(snapshot.hijriDate, isNotEmpty);
-  });
-
-  test('Hijri month names follow the widget locale', () {
-    final english = build(const AppSettings());
-    final arabic = build(const AppSettings(), locale: 'ar');
-    expect(english.hijriDate, isNot(arabic.hijriDate));
-  });
-
   test('native clock data carries six occurrences and localized units', () {
     final snapshot = build(const AppSettings());
     expect(snapshot.clockEntries, hasLength(6));
@@ -97,8 +80,6 @@ void main() {
     expect(snapshot.clockTimes.split(';'), hasLength(6));
     expect(snapshot.clockNames.split(';').first, 'Fajr');
     expect(snapshot.clockTimeLabels.split(';'), hasLength(6));
-    expect(snapshot.clockHijri.split(';'), hasLength(2));
-    expect(snapshot.clockHijri.split(';').first, snapshot.hijriDate);
     expect(snapshot.countdownUnits, contains('h'));
     expect(snapshot.countdownUnits, contains('m'));
   });

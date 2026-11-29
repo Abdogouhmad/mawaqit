@@ -66,7 +66,6 @@ object WidgetClock {
         val names = (prefs.getString("$PREFIX.prayerNames", "") ?: "").split(';')
         val timeLabels =
             (prefs.getString("$PREFIX.clockTimeLabels", "") ?: "").split(';')
-        val hijriDates = (prefs.getString("$PREFIX.clockHijri", "") ?: "").split(';')
         val now = System.currentTimeMillis()
         var index = times.indexOfFirst { it > now }
         if (index == -1) index = times.lastIndex
@@ -87,14 +86,11 @@ object WidgetClock {
             )
             putString("$PREFIX.nextPrayerCountdown", prefix + format(remaining, units))
             putString("$PREFIX.nextPrayerAt", times[index].toString())
-            // The fixed 2×2 card also shows an absolute time and a Hijri line.
-            // Both move with the occurrence, so refresh them on the same tick
-            // instead of leaving yesterday's values beside a fresh countdown.
+            // The absolute time moves with the occurrence, so refresh it on the
+            // same tick instead of leaving yesterday's value beside a fresh
+            // countdown.
             timeLabels.getOrNull(index)?.let {
                 putString("$PREFIX.nextPrayerTime", it)
-            }
-            hijriDates.getOrNull(if (index >= PRAYER_KEYS.size) 1 else 0)?.let {
-                putString("$PREFIX.hijriDate", it)
             }
             for (i in PRAYER_KEYS.indices) {
                 val time = times.getOrNull(i) ?: 0L

@@ -12,7 +12,7 @@ publish_to: "none"
 # never run the Gradle arithmetic above — so without a literal number here
 # there is no versionCode for their update checker to find and every release is
 # invisible to them. build.sh fails the build if the two ever disagree.
-version: 1.2.0+10200
+version: 1.3.0+10300
 
 environment:
   sdk: ^3.13.4

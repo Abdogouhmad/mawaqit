@@ -207,30 +207,32 @@ the next stable pass.
 - [ ] **Localisation:** EN/FR/AR strings for the turn hints, alignment state and
       readouts are present; RTL layout has no clipping at 360/388dp and 2× text.
 
-### 7. Widget 2.0
+### 7. Home-screen widget (1.3.0)
 
-- [ ] Add both 2x2 and 4x2 widgets in light, dark and AMOLED themes; text is not
-      clipped and the muted dot is the only tinted element on AMOLED.
+- [ ] The launcher offers one fixed 2×2 widget in light, dark and AMOLED themes;
+      text is not clipped and the muted dot is the only tinted element on AMOLED.
+- [ ] The card shows only the brand mark, location, next prayer, live countdown,
+      absolute time and five-prayer sequence — no Hijri line or Times hint.
+- [ ] The countdown changes at least once a minute while the app is in the
+      background, and the active dot rolls over at the next prayer.
 - [ ] Arabic widget labels come from the locale, not stale cached data.
 - [ ] Tapping the widget opens the Times tab with no white/light flash.
 - [ ] In the in-app widget configuration screen, "Open Times" and "Silence
       adhan" quick actions work; the widget root tap still goes to Times.
 - [ ] After an OTA update the widget survives and shows the new day's times.
 
-### 1.1.2 widget/Home regression checks
+### 1.3.0 widget/Home regression checks
 
-These target the compact widget and the Home hierarchy shipped in the next beta.
+These target the simplified widget and the Home list restored in 1.3.0.
 
 - [ ] At 2× system text the 2×2 widget still shows the next prayer name and
-      countdown without clipping; the 4×2 widget adds the absolute time,
-      location and Hijri line without overlapping the five-dot strip.
-- [ ] The medium widget's "Times" hint follows the device locale in EN/FR/AR and
-      disappears when Quick actions is off in Settings.
-- [ ] In Home, 200% text stacks the prayer name and countdown into separate
-      lines at 360dp in EN/FR/AR, and the time/pill detail stacks underneath.
+      countdown without clipping, with the time and five dots on the last row.
+- [ ] The widget settings screen no longer offers Hijri or Quick-actions
+      switches; it explains the fixed size and keeps both real actions.
+- [ ] In Home, the five-prayer card follows the hero's active row at 360/388dp in
+      EN/FR/AR at 1× and 2× text; only the active row is filled.
 - [ ] The per-second tick still repaints only the countdown leaf; the prayer
-      timeline and solar card do not rebuild (covered by
-      `test/home_layout_test.dart`).
+      list does not rebuild (covered by `test/home_layout_test.dart`).
 
 ### 8. Insights & Hijri cards (Times tab)
 
@@ -247,6 +249,10 @@ These target the compact widget and the Home hierarchy shipped in the next beta.
 - [ ] Switch to beta in Settings → Update center, confirm the beta release is
       found and installs with its own SHA-256 verification.
 - [ ] Switch back to stable; no settings, marks or location are lost.
+- [ ] Dismiss a stable banner, visit beta, then return to stable: the dismissed
+      stable release stays hidden and beta's own release is still evaluated.
+- [ ] After a stable notification, visit beta and come back: the stable release
+      is not announced twice.
 - [ ] Start a download, attempt a channel switch mid-download: the toggle is
       disabled and the notifier refuses the change.
 - [ ] Corrupt the downloaded APK (or the manifest checksum) and confirm the

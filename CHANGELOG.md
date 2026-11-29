@@ -13,6 +13,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-29
+
+A calmer Home and a simpler widget, backed by OTA channels that now serve the
+right build on both tracks.
+
+### Added
+
+- **Home shows the five daily prayers again.** The list returns as one quiet
+  card with a thin timeline rail, localized names and tabular times; the
+  active row is the only filled row, and the countdown hero stays above it.
+
+### Changed
+
+- **The daily list is deliberately minimal.** Per-row mute buttons and the
+  redundant countdown pill were removed from Home — the one "Silence next
+  adhan" action still covers the active occurrence, and Times keeps the full
+  schedule.
+- **The launcher widget is simpler.** One fixed 2×2 card keeps only the brand
+  mark, location, next prayer, live countdown, absolute prayer time and the
+  five-prayer sequence. Hijri and the Times hint no longer crowd the card.
+- Widget settings now describe the simplified card instead of offering Hijri
+  and hint switches that no longer change what is rendered.
+
+### Fixed
+
+- **Both OTA channels now point at current builds.** The stable manifest ships
+  1.3.0 and the beta manifest ships 1.3.0-beta.1, so neither track keeps
+  offering an older release to devices that already moved past it.
+- Beta manifests are accepted on the beta channel and stable manifests on the
+  stable channel; a manifest from the wrong channel still fails closed rather
+  than cross-prompting users. A prerelease accidentally written to the stable
+  manifest now reports a failed check instead of silently saying "up to date".
+- Notifications and dismissed banners are remembered separately for stable and
+  beta, so switching tracks no longer re-announces an old release or brings back
+  a banner that was already dismissed.
+- The native widget clock continues to refresh the countdown and prayer
+  sequence every minute after the card was simplified.
+
 ## [1.2.0] - 2026-11-29
 
 The next-prayer release. Home is deliberately reduced to one answer and one

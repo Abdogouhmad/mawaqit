@@ -6,6 +6,7 @@ import 'package:mawaqit/data/models/prayer_time.dart';
 import 'package:mawaqit/features/home/home_controller.dart';
 import 'package:mawaqit/features/home/home_screen.dart';
 import 'package:mawaqit/features/home/widgets/countdown_hero.dart';
+import 'package:mawaqit/features/home/widgets/prayer_schedule_tile.dart';
 import 'package:mawaqit/l10n/enum_localization.dart';
 import 'package:mawaqit/l10n/gen/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,8 +44,14 @@ void main() {
               expect(tester.takeException(), isNull);
               expect(find.byType(CountdownHero), findsOneWidget);
               expect(find.byKey(const Key('home-next-mute')), findsOneWidget);
-              // The schedule moved to Times; Home stays one answer + one action.
-              expect(find.text(l10n.homeDailySchedule), findsNothing);
+              // The day is back on Home, but as one quiet card: a section
+              // label and exactly five minimal rows, with no per-row actions.
+              expect(
+                find.text(l10n.homeDailySchedule.toUpperCase()),
+                findsOneWidget,
+              );
+              expect(find.byType(PrayerScheduleTile), findsNWidgets(5));
+              expect(find.byTooltip(l10n.prayerTapToMute), findsNothing);
             },
           );
         }

@@ -197,14 +197,14 @@ void main() {
   group('check() gates', () {
     const service = UpdateService();
 
-    test('stable refuses a prerelease even with a valid checksum', () {
+    test('stable fails closed on a prerelease in its own manifest', () {
       expect(
         service.check(
           manifest: manifest(channel: 'beta', prerelease: true),
           currentVersionCode: 1600,
           currentVersionName: '0.16.0',
         ),
-        UpdateCheckResult.upToDate,
+        UpdateCheckResult.checkFailed,
       );
     });
 
@@ -322,10 +322,60 @@ void main() {
     test('clearing the dismissed version does not lose the channel', () async {
       final store = UpdateStore();
       await store.saveChannel(UpdateChannel.beta);
-      await store.saveDismissedVersion('0.17.0-beta.1');
-      await store.clearDismissedVersion();
+      await store.saveDismissedVersion(
+        'beta:0.17.0-beta.1',
+        UpdateChannel.beta,
+      );
+      await store.clearDismissedVersion(UpdateChannel.beta);
       expect(await store.channel(), UpdateChannel.beta);
-      expect(await store.dismissedVersion(), isNull);
+      expect(await store.dismissedVersion(UpdateChannel.beta), isNull);
     });
+
+    test(
+      'dismissal and notification slots are independent per channel',
+      () async {
+        final store = UpdateStore();
+        await store.saveDismissedVersion('stable:1.3.0', UpdateChannel.stable);
+        await store.saveDismissedVersion(
+          'beta:1.3.0-beta.1',
+          UpdateChannel.beta,
+        );
+        await store.saveLastUpdateNotifiedVersion(
+          'stable:1.3.0',
+          UpdateChannel.stable,
+        );
+        await store.saveLastUpdateNotifiedVersion(
+          'beta:1.3.0-beta.1',
+          UpdateChannel.beta,
+        );
+
+        expect(
+          await store.dismissedVersion(UpdateChannel.stable),
+          'stable:1.3.0',
+        );
+        expect(
+          await store.dismissedVersion(UpdateChannel.beta),
+          'beta:1.3.0-beta.1',
+        );
+        expect(
+          await store.lastUpdateNotifiedVersion(UpdateChannel.stable),
+          'stable:1.3.0',
+        );
+        expect(
+          await store.lastUpdateNotifiedVersion(UpdateChannel.beta),
+          'beta:1.3.0-beta.1',
+        );
+
+        await store.clearDismissedVersion(UpdateChannel.beta);
+        expect(
+          await store.dismissedVersion(UpdateChannel.stable),
+          'stable:1.3.0',
+        );
+        expect(
+          await store.lastUpdateNotifiedVersion(UpdateChannel.beta),
+          'beta:1.3.0-beta.1',
+        );
+      },
+    );
   });
 }

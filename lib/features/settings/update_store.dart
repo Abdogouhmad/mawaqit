@@ -15,9 +15,16 @@ class UpdateStore {
   /// Latest release the user was already alerted about, stored as a
   /// `channel:canonical-version` identity so the push-notify fires exactly once
   /// per release (brewline-style `kLastUpdateNotifiedKey`).
+  ///
+  /// The identity already names a channel, but the *slot* is channel-scoped too:
+  /// a single shared slot let a beta notification be re-posted after a detour
+  /// through stable overwrote it. Stable keeps the legacy key so existing
+  /// installs do not get re-announced on upgrade.
   static const String kLastUpdateNotifiedKey = 'last_update_notified_version';
 
   /// Identity whose global banner was dismissed. A newer version brings it back.
+  /// Like the notified slot, this is per channel so switching tracks cannot
+  /// resurrect or hide the other track's banner.
   static const String kDismissedVersionKey = 'update_dismissed_version';
 
   /// Whether automatic (foreground) checks are enabled — on by default.
@@ -58,29 +65,47 @@ class UpdateStore {
     );
   }
 
-  Future<String?> lastUpdateNotifiedVersion() async {
+  Future<String?> lastUpdateNotifiedVersion(UpdateChannel channel) async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(kLastUpdateNotifiedKey);
+    return prefs.getString(_keyFor(kLastUpdateNotifiedKey, channel));
   }
 
-  Future<void> saveLastUpdateNotifiedVersion(String version) async {
-    await _write((prefs) => prefs.setString(kLastUpdateNotifiedKey, version));
+  Future<void> saveLastUpdateNotifiedVersion(
+    String version,
+    UpdateChannel channel,
+  ) async {
+    await _write(
+      (prefs) =>
+          prefs.setString(_keyFor(kLastUpdateNotifiedKey, channel), version),
+    );
   }
 
-  Future<String?> dismissedVersion() async {
+  Future<String?> dismissedVersion(UpdateChannel channel) async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(kDismissedVersionKey);
+    return prefs.getString(_keyFor(kDismissedVersionKey, channel));
   }
 
-  Future<void> saveDismissedVersion(String version) async {
-    await _write((prefs) => prefs.setString(kDismissedVersionKey, version));
+  Future<void> saveDismissedVersion(
+    String version,
+    UpdateChannel channel,
+  ) async {
+    await _write(
+      (prefs) =>
+          prefs.setString(_keyFor(kDismissedVersionKey, channel), version),
+    );
   }
 
-  /// Forgets the dismissed version, used when switching channels so a banner
-  /// dismissed on one channel cannot hide a release on the other.
-  Future<void> clearDismissedVersion() async {
-    await _write((prefs) => prefs.remove(kDismissedVersionKey));
+  /// Forgets one channel's dismissed version without touching the other one.
+  Future<void> clearDismissedVersion(UpdateChannel channel) async {
+    await _write(
+      (prefs) => prefs.remove(_keyFor(kDismissedVersionKey, channel)),
+    );
   }
+
+  /// Stable retains the original key names so existing suppression survives the
+  /// upgrade; beta gets its own slot.
+  static String _keyFor(String base, UpdateChannel channel) =>
+      channel == UpdateChannel.stable ? base : '${base}_${channel.storageKey}';
 
   Future<bool> autoCheckEnabled() async {
     final prefs = await SharedPreferences.getInstance();

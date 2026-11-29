@@ -7,12 +7,11 @@ import 'package:mawaqit/src/home_widget/prayer_widget.home_widget.dart';
 
 /// Pushes the current prayer day to the Android home-screen widget.
 ///
-/// The widget is a static snapshot rendered by generated Glance code — a
-/// compact 2×2 or 4×2 card showing the location, the next prayer, its time, the
-/// countdown and the five-dot daily sequence. All values are pre-formatted in
-/// Dart (the widget data API stores scalars only), and the snapshot is refreshed
-/// at every prayer rollover + app launch rather than on every tick, to keep
-/// battery flat.
+/// The widget is a static snapshot rendered by generated Glance code — one
+/// fixed 2×2 card showing the location, the next prayer, its time, the countdown
+/// and the five-dot daily sequence. All values are pre-formatted in Dart (the
+/// widget data API stores scalars only), and the snapshot is refreshed at every
+/// prayer rollover + app launch rather than on every tick, to keep battery flat.
 abstract final class PrayerWidgetService {
   static bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -65,10 +64,7 @@ abstract final class PrayerWidgetService {
         nextPrayerName: snapshot.nextPrayerName,
         nextPrayerTime: snapshot.nextPrayerTime,
         nextPrayerCountdown: snapshot.nextPrayerCountdown,
-        hijriDate: snapshot.hijriDate,
         amoled: snapshot.amoled,
-        showHijri: snapshot.showHijri,
-        showQuickActions: snapshot.showQuickActions,
         // Every flag is written on every snapshot. `IsActive` is checked before
         // `IsPast` in the generated Kotlin, so after Isha the highlight rolls
         // over onto tomorrow's Fajr while today's own Fajr stays marked past.
@@ -97,7 +93,6 @@ abstract final class PrayerWidgetService {
         prayerTimes: snapshot.clockTimes,
         prayerNames: snapshot.clockNames,
         clockTimeLabels: snapshot.clockTimeLabels,
-        clockHijri: snapshot.clockHijri,
         countdownPrefix: snapshot.countdownPrefix,
         countdownUnits: snapshot.countdownUnits,
       );

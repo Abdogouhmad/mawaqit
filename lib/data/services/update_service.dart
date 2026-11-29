@@ -104,7 +104,9 @@ class UpdateService {
   /// reports whether an update is available and/or required.
   ///
   /// A manifest that cannot be verified fails closed: no prompt, no download.
-  /// Stable never offers a pre-release, even if a manifest is misconfigured.
+  /// A pre-release in the stable manifest fails closed instead of silently
+  /// claiming the device is up to date: the publish is broken and must be
+  /// visible as a failed check, not hidden.
   UpdateCheckResult check({
     required UpdateManifest? manifest,
     required int currentVersionCode,
@@ -129,9 +131,10 @@ class UpdateService {
       return UpdateCheckResult.checkFailed;
     }
     if (channel == UpdateChannel.stable && manifest.isPrerelease) {
-      // Second gate: a beta build accidentally published to the stable file
-      // is simply not a candidate for stable users.
-      return UpdateCheckResult.upToDate;
+      // Second gate: a beta build accidentally published to the stable file is
+      // a broken release, not "up to date". Silently hiding it left stable users
+      // with no update and maintainers with no signal that the channel crossed.
+      return UpdateCheckResult.checkFailed;
     }
 
     // Names decide first. A beta build can carry a versionCode derived from a

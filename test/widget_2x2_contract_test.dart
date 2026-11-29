@@ -38,7 +38,7 @@ void main() {
   });
 
   test(
-    'the one card carries location, Hijri, prayer, countdown, time and dots',
+    'the one card carries location, prayer, countdown, time and dots only',
     () {
       for (final content in [
         '[_topLine, _hero, _standardFooter, _clockData]',
@@ -48,7 +48,6 @@ void main() {
       }
       for (final key in [
         'locationShort',
-        'hijriDate',
         'nextPrayerName',
         'nextPrayerCountdown',
         'nextPrayerTime',
@@ -59,6 +58,21 @@ void main() {
         'ishaIsActive',
       ]) {
         expect(source, contains("'$key'"), reason: '$key must be in the card');
+      }
+      // 1.3.0 deliberately drops the extra date and route hint: they crowded
+      // a card that is meant to be read at a glance.
+      for (final removed in [
+        'hijriDate',
+        'clockHijri',
+        'showHijri',
+        'showQuickActions',
+        'HWText.localized',
+      ]) {
+        expect(
+          source,
+          isNot(contains(removed)),
+          reason: '$removed must not be in the card',
+        );
       }
     },
   );
@@ -87,7 +101,6 @@ void main() {
       'prayerTimes',
       'prayerNames',
       'clockTimeLabels',
-      'clockHijri',
       'countdownPrefix',
       'countdownUnits',
     ]) {
