@@ -10,7 +10,6 @@ import 'package:mawaqit/core/utils/timezone_setup.dart';
 import 'package:mawaqit/data/services/background_scheduler.dart';
 import 'package:mawaqit/features/onboarding/onboarding_gate.dart';
 import 'package:mawaqit/features/settings/services/app_info.dart';
-import 'package:mawaqit/src/home_widget/prayer_widget.home_widget.dart';
 
 Future<void> main() async {
   // A throw anywhere in here leaves the process sitting on the launch window's
@@ -76,8 +75,12 @@ Future<void> main() async {
 /// unrecognised route to `GoRouter` would fall through to its `errorBuilder`.
 Future<String?> _launchRoute() async {
   try {
+    // Read the plugin URI directly instead of the generated strict helper: the
+    // helper only accepts one exact URI string, so a launcher that appends or
+    // re-encodes a query parameter would silently drop the tap and open Home.
+    // WidgetLaunchTarget already rejects anything that is not one of our tabs.
     return WidgetLaunchTarget.route(
-      await PrayerWidgetHomeWidget.initiallyLaunchedFromWidget(),
+      await HomeWidget.initiallyLaunchedFromHomeWidget(),
     );
   } catch (_) {
     // Desktop dev run, a test harness, or a native install that predates the
@@ -106,7 +109,7 @@ Future<void> _followWidgetTaps() async {
   }
 
   try {
-    await for (final uri in PrayerWidgetHomeWidget.widgetClicked) {
+    await for (final uri in HomeWidget.widgetClicked) {
       final route = WidgetLaunchTarget.route(uri);
       if (route != null) MawaqitApp.navigateTo(route);
     }

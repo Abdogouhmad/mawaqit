@@ -31,8 +31,14 @@ abstract final class WidgetTokens {
   static const double iconSm = 16;
   static const double iconLg = 20;
 
+  // The fixed 2×2 card has to show every fact at once. Explicit sp sizes keep
+  // the four rows inside 110dp even at 200% system text, where the default
+  // headline/title roles would push the footer off the card.
+  static const double textMetaSp = 10;
+  static const double textHeroSp = 14;
+
   // Prayer-sequence dots: active / past / upcoming.
-  static const double dotActive = 9;
+  static const double dotActive = 8;
   static const double dotIdle = 6;
 
   /// True black surface used only when AMOLED is on in dark mode.

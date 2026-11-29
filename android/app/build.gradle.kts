@@ -13,11 +13,30 @@ plugins {
 // of truth and every build of a given tag gets the identical versionCode that
 // update_manifest.json and the release automation expect.
 val pubspecVersionName = flutter.versionName ?: "0.0.0"
-val versionParts = pubspecVersionName.split('.').map { it.toIntOrNull() ?: 0 }
+// Only the numeric core contributes to versionCode. Parsing the raw name with
+// `toIntOrNull() ?: 0` silently turned a prerelease such as `1.1.2-beta.1`
+// into code 10100, so an installed beta looked older than the manifest's
+// 10101 and the OTA updater kept offering it. Fail loudly instead: a bad name
+// must be caught at build time, never shipped as a wrong identity.
+val versionCore = pubspecVersionName.substringBefore('+').substringBefore('-')
+val versionParts = versionCore.split('.')
+require(
+    versionParts.size == 3 &&
+        versionParts.all { it.isNotEmpty() && it.toIntOrNull() != null },
+) {
+    "Invalid Flutter version '$pubspecVersionName': expected major.minor.patch[-prerelease]."
+}
 val derivedVersionCode =
-    versionParts.getOrElse(0) { 0 } * 10000 +
-    versionParts.getOrElse(1) { 0 } * 100 +
-    versionParts.getOrElse(2) { 0 }
+    versionParts[0].toInt() * 10000 +
+    versionParts[1].toInt() * 100 +
+    versionParts[2].toInt()
+// `+<build number>` in pubspec is the figure the updater reads, so a mismatch
+// would make every release look like a downgrade even though Gradle had its own
+// perfectly consistent code. Reject it here rather than letting the two drift.
+check(flutter.versionCode == derivedVersionCode) {
+    "Flutter versionCode ${flutter.versionCode} disagrees with versionName " +
+        "$pubspecVersionName (expected $derivedVersionCode)."
+}
 
 android {
     namespace = "com.freesoftware.mawaqit"

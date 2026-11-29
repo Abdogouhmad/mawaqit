@@ -194,5 +194,70 @@ void main() {
         UpdateCheckResult.updateMandatory,
       );
     });
+
+    test('equal canonical names never prompt even when codes disagree', () {
+      expect(
+        service.check(
+          manifest: manifest(
+            code: 10101,
+            name: '1.1.2',
+            floor: 99999,
+            mandatory: true,
+          ),
+          currentVersionCode: 10100,
+          currentVersionName: '1.1.2beta',
+        ),
+        UpdateCheckResult.upToDate,
+      );
+      expect(
+        service.check(
+          manifest: manifest(code: 10101, name: '1.1.2-beta.1'),
+          currentVersionCode: 10100,
+          currentVersionName: '1.1.2beta',
+        ),
+        UpdateCheckResult.upToDate,
+      );
+    });
+
+    test('a newer name is offered even when the code is not higher', () {
+      expect(
+        service.check(
+          manifest: manifest(code: 10101, name: '1.2.0'),
+          currentVersionCode: 10101,
+          currentVersionName: '1.1.2',
+        ),
+        UpdateCheckResult.updateAvailable,
+      );
+    });
+
+    test('an unparseable installed name falls back to the code', () {
+      expect(
+        service.check(
+          manifest: manifest(),
+          currentVersionCode: 1100,
+          currentVersionName: 'not-a-version',
+        ),
+        UpdateCheckResult.updateAvailable,
+      );
+      expect(
+        service.check(
+          manifest: manifest(),
+          currentVersionCode: 0,
+          currentVersionName: 'not-a-version',
+        ),
+        UpdateCheckResult.upToDate,
+      );
+    });
+
+    test('a manifest with no numeric release name fails closed', () {
+      expect(
+        service.check(
+          manifest: manifest(name: 'beta'),
+          currentVersionCode: 100,
+          currentVersionName: '0.1.0',
+        ),
+        UpdateCheckResult.checkFailed,
+      );
+    });
   });
 }

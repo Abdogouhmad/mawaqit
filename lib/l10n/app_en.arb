@@ -27,6 +27,8 @@
   "@homeNextPrayer": {
     "description": "Badge above the countdown. Deliberately kept upper-case: it is a stylistic label, not a sentence."
   },
+  "homeSilenceNext": "Silence next adhan",
+  "homeUnmuteNext": "Unmute next adhan",
   "homeStart": "Start",
   "homeSunsetAt": "Sunset {time}",
   "@homeSunsetAt": {
@@ -261,6 +263,7 @@
     },
     "description": "Notification title announcing that a new version is available."
   },
+  "updateNotificationFallback": "A new version of Mawaqit is ready to install.",
   "toneSheetPreviewHint": "Tap the speaker to preview a sound before choosing.",
   "toneSheetBuiltIn": "Built-in tones",
   "toneSheetDeviceSounds": "Device sounds",
@@ -1411,14 +1414,14 @@
     "description": "Heading of the per-prayer adhan mode selector."
   },
   "widgetTitle": "Home-screen widget",
-  "widgetDesc": "Choose what the widget shows and launch quick actions.",
-  "widgetSizeSmall": "Small",
+  "widgetDesc": "One fixed 2×2 card with the next prayer, countdown, time, location, Hijri date and daily sequence.",
+  "widgetSizeSmall": "Fixed 2×2",
   "widgetSizeMedium": "Medium",
   "widgetNextPrayer": "Next prayer",
   "widgetHijriDate": "Hijri date",
-  "widgetHijriDateHint": "Shown on the medium widget when enabled.",
+  "widgetHijriDateHint": "Shown on the widget when enabled.",
   "widgetQuickActions": "Quick actions",
-  "widgetQuickActionsHint": "Show the Times hint on the medium widget.",
+  "widgetQuickActionsHint": "Show the Times hint on the widget.",
   "widgetOpenTimes": "Open Times",
   "widgetSilenceAdhan": "Silence adhan",
   "widgetPreview": "Preview",
@@ -1720,7 +1723,7 @@
   "@hijriEventMawlid": {
     "description": "Name of a well-known Hijri calendar event."
   },
-  "widgetSizeHint": "Place the widget, then drag its edge to switch between Small and Medium.",
+  "widgetSizeHint": "The widget is a fixed 2×2 card: all details fit without resizing.",
   "@widgetSizeHint": {
     "description": "Explains that the launcher chooses the widget size."
   },

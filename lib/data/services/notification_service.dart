@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:mawaqit/core/audio/tone_catalog.dart';
 import 'package:mawaqit/core/const/prayer_keys.dart';
@@ -17,6 +17,7 @@ import 'package:mawaqit/data/models/prayer_schedule.dart';
 import 'package:mawaqit/data/models/prayer_time.dart';
 import 'package:mawaqit/data/services/muted_prayers_store.dart';
 import 'package:mawaqit/features/home/adhan_overlay_screen.dart';
+import 'package:mawaqit/features/settings/widgets/ota_update_screen.dart';
 import 'package:mawaqit/l10n/ambient_l10n.dart';
 import 'package:mawaqit/l10n/enum_localization.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -160,6 +161,10 @@ class NotificationService {
 
   /// Payload prefix for pre-prayer alerts (kept for symmetry and future use).
   static const String _preAlertPrefix = 'preAlert:';
+
+  /// Payload prefix for OTA announcements. Tapping one opens the Update Center
+  /// instead of dropping the user on Home with no explanation.
+  static const String _updatePrefix = 'ota:';
 
   /// Channel for "a new Mawaqit version is available" alerts, fired once per
   /// release when an update check discovers something newer than the installed
@@ -1240,12 +1245,26 @@ class NotificationService {
 
   /// Handles a tapped / opened notification (foreground or via the full-screen
   /// intent when the app is already around). Adhan responses raise the
-  /// presenter; the pre-prayer and OTA payloads need no takeover.
+  /// presenter; an OTA response opens the Update Center.
   void _onNotificationResponse(NotificationResponse response) {
     final payload = response.payload;
     if (payload != null && payload.startsWith(_liveAdhanPrefix)) {
       _raiseAdhanFromLaunch(payload, notificationId: response.id);
+    } else if (payload != null && payload.startsWith(_updatePrefix)) {
+      _openUpdateCenter();
     }
+  }
+
+  /// Opens the OTA screen from a notification tap.
+  ///
+  /// A cold launch can deliver the tap before the router key is attached, so
+  /// defer the push by one frame rather than dropping the response.
+  void _openUpdateCenter() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      appNavigatorKey.currentState?.push(
+        MaterialPageRoute<void>(builder: (_) => const OtaUpdateScreen()),
+      );
+    });
   }
 
   /// Native → Dart calls on `mawaqit/native`.
@@ -1366,6 +1385,8 @@ class NotificationService {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _raiseAdhanFromLaunch(payload, notificationId: response.id);
           });
+        } else if (payload != null && payload.startsWith(_updatePrefix)) {
+          _openUpdateCenter();
         }
       }
     } catch (_) {}
@@ -1418,19 +1439,23 @@ class NotificationService {
   /// Posts a "new release available" alert (once per release — the caller
   /// guards the version). Used by the OTA updater after a check finds an
   /// update so the user learns about it even before opening the app.
-  Future<void> notifyUpdateAvailable({
+  ///
+  /// Returns whether the platform accepted the post; the caller only marks the
+  /// release as announced on `true` so a missing permission can be retried.
+  Future<bool> notifyUpdateAvailable({
     required String version,
     required String releaseNotes,
     bool isBeta = false,
+    int notificationId = _updateNotificationId,
   }) async {
-    if (!hasNotificationPermission) return;
+    if (!hasNotificationPermission) return false;
     // Full init rather than a second `_plugin.initialize`: the plugin stores
     // its callbacks by assignment, so re-initialising without them silently
     // disabled every adhan tap for the rest of the process. `init()` is
     // idempotent and already ran in every real caller.
     await init(allowPrompt: false);
     await _plugin.show(
-      id: _updateNotificationId,
+      id: notificationId,
       title: isBeta
           ? AmbientL10n.instance.notifUpdateAvailableBeta(version)
           : AmbientL10n.instance.notifUpdateAvailable(version),
@@ -1446,12 +1471,13 @@ class NotificationService {
         ),
         linux: const LinuxNotificationDetails(defaultActionName: 'Open'),
       ),
-      payload: version,
+      payload: '$_updatePrefix$version',
     );
+    return true;
   }
 
   /// First meaningful line of the release notes as the notification body,
-  /// falling back to a generic prompt when the notes are empty.
+  /// falling back to a localized prompt when the notes are empty.
   static String _updateSummary(String notes) {
     for (final raw in notes.split('\n')) {
       final line = raw.trim();
@@ -1463,7 +1489,7 @@ class NotificationService {
       final plain = bullet.replaceAll('**', '').replaceAll('*', '');
       if (plain.isNotEmpty) return plain;
     }
-    return 'A new version of Mawaqit is ready to install.';
+    return AmbientL10n.instance.updateNotificationFallback;
   }
 
   /// Human-readable id for one prayer occurrence, e.g. `"2026-09-21_maghrib"`.

@@ -37,13 +37,30 @@ const HWColor _amoledMutedTint = HWColor.fixed(
   WidgetTokens.mutedTintAmoledArgb,
 );
 
+// ─────────────────────────── Clock data ─────────────────────────────────────
+//
+// The card renders scalars, but a scalar countdown goes stale as soon as the
+// launcher stops asking us to re-render. These extra fields carry the raw
+// schedule to `WidgetClockReceiver`, which recomputes the visible countdown and
+// the five-dot state every minute on the native side. `HWDataOnly` contributes
+// them to the generated save/get API without adding a single pixel to the card.
+const HWWidget _clockData = HWDataOnly([
+  HWString('nextPrayerAt', defaultValue: ''),
+  HWString('prayerTimes', defaultValue: ''),
+  HWString('prayerNames', defaultValue: ''),
+  HWString('clockTimeLabels', defaultValue: ''),
+  HWString('clockHijri', defaultValue: ''),
+  HWString('countdownPrefix', defaultValue: 'in '),
+  HWString('countdownUnits', defaultValue: ''),
+]);
+
 // ─────────────────────────── Shared content ─────────────────────────────────
 
 /// Static labels are compiled into platform string resources by the generator.
 /// That gives the gallery real French/Arabic previews and keeps Arabic text
 /// Arabic without adding a runtime data key that could go stale.
 /// The brand survives as a single accent mark. Dropping the wordmark buys the
-/// small card one more text line at 200% system text without inventing a new
+/// 2×2 card one more text line at 200% system text without inventing a new
 /// size token.
 const HWWidget _brandMark = HWIcon.fixed(
   Icons.mosque_rounded,
@@ -55,29 +72,34 @@ const HWWidget _location = HWText(
   HWString('locationShort', defaultValue: '—'),
   style: HWRoleTextStyle(
     role: HWTextStyleRole.captionSmall,
+    fontSize: WidgetTokens.textMetaSp,
     color: _secondary,
     fontWeight: HWFontWeight.w500,
   ),
 );
 
-/// 2×2: the two facts a glance needs, in the two roles the palette reserves for
-/// identity and signal. Nothing else competes at large text sizes.
-const HWWidget _heroSmall = HWColumn(
-  crossAxisAlignment: HWCrossAxisAlignment.start,
-  spacing: WidgetTokens.spaceXxs,
+/// One hero row for the fixed 2×2 card: the prayer being announced on the
+/// left, the countdown on the right. Both keep their role weights but use a
+/// smaller sp size so four information rows still fit at 200% system text.
+const HWWidget _hero = HWRow(
+  mainAxisAlignment: HWMainAxisAlignment.spaceBetween,
+  crossAxisAlignment: HWCrossAxisAlignment.center,
   children: [
     HWText(
       HWString('nextPrayerName', defaultValue: '—'),
       style: HWRoleTextStyle(
         role: HWTextStyleRole.headline,
+        fontSize: WidgetTokens.textHeroSp,
         color: _primary,
         fontWeight: HWFontWeight.bold,
       ),
     ),
     HWText(
       HWString('nextPrayerCountdown', defaultValue: '—'),
+      textAlign: HWTextAlign.end,
       style: HWRoleTextStyle(
         role: HWTextStyleRole.title,
+        fontSize: WidgetTokens.textHeroSp,
         color: _accent,
         fontWeight: HWFontWeight.bold,
       ),
@@ -85,44 +107,16 @@ const HWWidget _heroSmall = HWColumn(
   ],
 );
 
-/// 4×2: the countdown stays the signal, while the absolute time gives the card
-/// a second, non-stale fact when the last snapshot is a few minutes old.
-const HWWidget _heroMedium = HWRow(
-  mainAxisAlignment: HWMainAxisAlignment.spaceBetween,
-  crossAxisAlignment: HWCrossAxisAlignment.center,
-  children: [
-    HWColumn(
-      crossAxisAlignment: HWCrossAxisAlignment.start,
-      spacing: WidgetTokens.spaceXxs,
-      children: [
-        HWText(
-          HWString('nextPrayerName', defaultValue: '—'),
-          style: HWRoleTextStyle(
-            role: HWTextStyleRole.headline,
-            color: _primary,
-            fontWeight: HWFontWeight.bold,
-          ),
-        ),
-        HWText(
-          HWString('nextPrayerTime', defaultValue: '—'),
-          style: HWRoleTextStyle(
-            role: HWTextStyleRole.captionSmall,
-            color: _secondary,
-            fontWeight: HWFontWeight.w500,
-          ),
-        ),
-      ],
-    ),
-    HWText(
-      HWString('nextPrayerCountdown', defaultValue: '—'),
-      textAlign: HWTextAlign.end,
-      style: HWRoleTextStyle(
-        role: HWTextStyleRole.title,
-        color: _accent,
-        fontWeight: HWFontWeight.bold,
-      ),
-    ),
-  ],
+/// The absolute time sits in the footer with the sequence; it is the one fact
+/// that stays useful even when the countdown snapshot is a minute old.
+const HWWidget _time = HWText(
+  HWString('nextPrayerTime', defaultValue: '—'),
+  style: HWRoleTextStyle(
+    role: HWTextStyleRole.captionSmall,
+    fontSize: WidgetTokens.textMetaSp,
+    color: _secondary,
+    fontWeight: HWFontWeight.w500,
+  ),
 );
 
 const HWWidget _hijri = HWBoolConditional(
@@ -132,6 +126,7 @@ const HWWidget _hijri = HWBoolConditional(
     textAlign: HWTextAlign.end,
     style: HWRoleTextStyle(
       role: HWTextStyleRole.captionSmall,
+      fontSize: WidgetTokens.textMetaSp,
       color: _secondary,
     ),
   ),
@@ -147,6 +142,7 @@ const HWWidget _tapHint = HWBoolConditional(
     textAlign: HWTextAlign.end,
     style: HWRoleTextStyle(
       role: HWTextStyleRole.captionSmall,
+      fontSize: WidgetTokens.textMetaSp,
       color: _secondary,
       fontWeight: HWFontWeight.w500,
     ),
@@ -324,14 +320,15 @@ const HWWidget _topLine = HWSizedBox(
   ),
 );
 
-/// The five-dot sequence and the route hint share one row. Wrapping the row in
-/// an infinite-width box is what lets `spaceBetween` spread the dots in Glance.
+/// Absolute time, five-dot sequence and the short route hint share the last
+/// row. Wrapping it in an infinite-width box lets `spaceBetween` spread the
+/// three groups in Glance; each group is small enough for a 110dp cell.
 const HWWidget _standardFooter = HWSizedBox(
   width: double.infinity,
   child: HWRow(
     mainAxisAlignment: HWMainAxisAlignment.spaceBetween,
     crossAxisAlignment: HWCrossAxisAlignment.center,
-    children: [_standardDots, _tapHint],
+    children: [_time, _standardDots, _tapHint],
   ),
 );
 const HWWidget _amoledFooter = HWSizedBox(
@@ -339,13 +336,14 @@ const HWWidget _amoledFooter = HWSizedBox(
   child: HWRow(
     mainAxisAlignment: HWMainAxisAlignment.spaceBetween,
     crossAxisAlignment: HWCrossAxisAlignment.center,
-    children: [_amoledDots, _tapHint],
+    children: [_time, _amoledDots, _tapHint],
   ),
 );
 
-// Padding is the smallest spacing step so the text has the whole cell at 200%
-// system text. The hairline border and radius still give the card its edge.
-const HWWidget _smallStandardCard = HWSizedBox.expand(
+/// Every fact lives in one fixed 2×2 card: identity (location + Hijri), signal
+/// (prayer + countdown), detail (absolute time + sequence + Times hint). The
+/// two palettes differ only in the canvas and dot tints.
+const HWWidget _standardCard = HWSizedBox.expand(
   child: HWDecoratedBox(
     decoration: HWBoxDecoration(
       color: _standardCanvas,
@@ -360,13 +358,13 @@ const HWWidget _smallStandardCard = HWSizedBox.expand(
       child: HWColumn(
         crossAxisAlignment: HWCrossAxisAlignment.start,
         mainAxisAlignment: HWMainAxisAlignment.spaceBetween,
-        children: [_heroSmall, _standardDots],
+        children: [_topLine, _hero, _standardFooter, _clockData],
       ),
     ),
   ),
 );
 
-const HWWidget _smallAmoledCard = HWSizedBox.expand(
+const HWWidget _amoledCard = HWSizedBox.expand(
   child: HWDecoratedBox(
     decoration: HWBoxDecoration(
       color: _amoledCanvas,
@@ -381,52 +379,16 @@ const HWWidget _smallAmoledCard = HWSizedBox.expand(
       child: HWColumn(
         crossAxisAlignment: HWCrossAxisAlignment.start,
         mainAxisAlignment: HWMainAxisAlignment.spaceBetween,
-        children: [_heroSmall, _amoledDots],
+        children: [_topLine, _hero, _amoledFooter, _clockData],
       ),
     ),
   ),
 );
 
-const HWWidget _mediumStandardCard = HWSizedBox.expand(
-  child: HWDecoratedBox(
-    decoration: HWBoxDecoration(
-      color: _standardCanvas,
-      borderRadius: HWBorderRadius.circular(WidgetTokens.radiusLg),
-      border: HWBoxBorder(
-        thickness: WidgetTokens.strokeHairline,
-        color: _hairline,
-      ),
-    ),
-    child: HWPadding(
-      padding: HWEdgeInsets.all(WidgetTokens.spaceXs),
-      child: HWColumn(
-        crossAxisAlignment: HWCrossAxisAlignment.start,
-        mainAxisAlignment: HWMainAxisAlignment.spaceBetween,
-        children: [_topLine, _heroMedium, _standardFooter],
-      ),
-    ),
-  ),
-);
-
-const HWWidget _mediumAmoledCard = HWSizedBox.expand(
-  child: HWDecoratedBox(
-    decoration: HWBoxDecoration(
-      color: _amoledCanvas,
-      borderRadius: HWBorderRadius.circular(WidgetTokens.radiusLg),
-      border: HWBoxBorder(
-        thickness: WidgetTokens.strokeHairline,
-        color: _hairline,
-      ),
-    ),
-    child: HWPadding(
-      padding: HWEdgeInsets.all(WidgetTokens.spaceXs),
-      child: HWColumn(
-        crossAxisAlignment: HWCrossAxisAlignment.start,
-        mainAxisAlignment: HWMainAxisAlignment.spaceBetween,
-        children: [_topLine, _heroMedium, _amoledFooter],
-      ),
-    ),
-  ),
+const HWWidget _card = HWBoolConditional(
+  data: HWBool('amoled', defaultValue: false),
+  whenTrue: _amoledCard,
+  whenFalse: _standardCard,
 );
 
 @HomeWidget(
@@ -434,19 +396,19 @@ const HWWidget _mediumAmoledCard = HWSizedBox.expand(
   description: 'Next prayer, live countdown, and daily sequence',
 
   // Tapping the card lands on the prayer-times tab, which is what the card is
-  // showing. Not cosmetic: `widgetUrl` is what makes the generator emit
-  // `actionStartActivity<MainActivity>(Uri.parse(...))` instead of the bare
-  // one-argument overload. Only the URI overload goes through the plugin's
-  // `HomeWidgetLaunchIntent`, which attaches the `ActivityOptions` carrying
-  // `MODE_BACKGROUND_ACTIVITY_START_ALLOWED` — without it Android 14+ treats
-  // the launcher's tap as a background activity start and refuses it, which is
-  // the white screen this replaces.
+  // showing. `widgetUrl` makes the generator emit the URI overload of the
+  // plugin's `actionStartActivity`, whose LAUNCH action is declared on
+  // MainActivity and is what `HomeWidget.initiallyLaunchedFromHomeWidget` and
+  // `widgetClicked` recognise. Reading those channels directly in `main()`
+  // (rather than the generated strict helper) keeps the tap working even when
+  // a launcher re-encodes or appends to the URI. A more-specific native overload
+  // of the same generated call attaches Android's background-start options, so
+  // a cold tap is not refused on Android 14+.
   //
   // The generator demands an absolute URI, so the tab path rides in the path
   // with an empty authority: `mawaqit:///times` → `uri.path == '/times'`.
   // Flutter's own deep linking is off (no `flutter_deeplinking_enabled` in the
-  // manifest), so nothing else tries to interpret this scheme; only
-  // `HomeWidget.initiallyLaunchedFromHomeWidget` / `widgetClicked` read it.
+  // manifest), so nothing else tries to interpret this scheme.
   widgetUrl: WidgetTokens.launchUrl,
 
   // Gallery entries and any `HWText.localized` strings ship as real
@@ -468,35 +430,22 @@ const HWWidget _mediumAmoledCard = HWSizedBox.expand(
   ),
 
   android: HomeWidgetAndroidConfiguration(
+    // One 2×2 cell, with resizing disabled: every fact already fits, so a
+    // launcher resize can only hide information or leave an unmatched size.
     minWidth: 110,
     minHeight: 110,
     minResizeWidth: 110,
     minResizeHeight: 110,
-    maxResizeWidth: 410,
-    maxResizeHeight: 170,
+    maxResizeWidth: 110,
+    maxResizeHeight: 110,
     targetCellWidth: 2,
     targetCellHeight: 2,
-    resizeMode: HWAndroidResizeMode.horizontal,
+    resizeMode: HWAndroidResizeMode.none,
     widgetCategory: HWAndroidWidgetCategory.homeScreen,
     updatePeriodMillis: 1800000,
     applyContentPadding: false,
   ),
 
-  widget: HWSizeAdaptive(
-    small: HWBoolConditional(
-      data: HWBool('amoled', defaultValue: false),
-      whenTrue: _smallAmoledCard,
-      whenFalse: _smallStandardCard,
-    ),
-    medium: HWBoolConditional(
-      data: HWBool('amoled', defaultValue: false),
-      whenTrue: _mediumAmoledCard,
-      whenFalse: _mediumStandardCard,
-    ),
-    androidSizes: {
-      HWWidgetFamily.systemSmall: HWSize.cells(2, 2),
-      HWWidgetFamily.systemMedium: HWSize.cells(4, 2),
-    },
-  ),
+  widget: _card,
 )
 class PrayerWidget {}

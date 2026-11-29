@@ -2,33 +2,31 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mawaqit/core/const/app_constants.dart';
+import 'package:mawaqit/core/const/prayer_keys.dart';
 import 'package:mawaqit/core/ui/theme/app_tokens.dart';
 import 'package:mawaqit/core/ui/widgets/empty_state.dart';
 import 'package:mawaqit/core/utils/time_formatter.dart';
 import 'package:mawaqit/data/models/prayer_time.dart';
-import 'package:mawaqit/data/services/notification_service.dart';
 import 'package:mawaqit/features/home/home_controller.dart';
 import 'package:mawaqit/features/home/widgets/alarm_access_gate.dart';
 import 'package:mawaqit/features/home/widgets/countdown_hero.dart';
-import 'package:mawaqit/features/home/widgets/prayer_schedule_tile.dart';
-import 'package:mawaqit/features/home/widgets/solar_card.dart';
 import 'package:mawaqit/features/settings/settings_controller.dart';
 import 'package:mawaqit/l10n/enum_localization.dart';
 import 'package:mawaqit/l10n/gen/app_localizations.dart';
 import 'package:mawaqit/providers/providers.dart';
-import 'package:mawaqit/shared/components/section_header.dart';
 import 'package:mawaqit/shared/ui/app_button.dart';
 import 'package:mawaqit/shared/ui/app_card.dart';
 import 'package:mawaqit/shared/ui/app_icon_button.dart';
 import 'package:mawaqit/shared/ui/app_loading_state.dart';
 import 'package:mawaqit/shared/ui/ui_text.dart';
 
-/// The Home tab.
+/// The Home tab: one answer and one action.
 ///
-/// Layout, not logic: the controller resolves the day and the alarm pipeline;
-/// this screen only composes it. The per-second clock is read by [_LiveCountdown]
-/// and [_SunsetFooter], never here, so a tick repaints those leaves instead of
-/// the prayer timeline and solar card.
+/// The countdown hero and a single mute control are the whole screen. The
+/// five-row schedule, solar figures and method footers now live in Times, where
+/// there is room to read them; Home keeps only what someone glances at on the
+/// way out of the door. The per-second clock is read by [_LiveCountdown], never
+/// by this body, so a tick repaints only the countdown leaf.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key, this.onOpenTimes, this.onOpenSettings});
 
@@ -157,24 +155,20 @@ class _HomeHeader extends StatelessWidget {
   }
 }
 
-class _HomeBody extends ConsumerWidget {
+class _HomeBody extends StatelessWidget {
   const _HomeBody({required this.state});
 
   final HomeState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
     final day = state.day;
-    final mutedIds = ref.watch(mutedPrayersProvider).value ?? const <String>{};
 
     if (day == null) {
       return _HomeError(message: state.error ?? l10n.homeErrorBody);
     }
-
-    final now = state.now;
-    final next = state.nextPrayer;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -184,63 +178,18 @@ class _HomeBody extends ConsumerWidget {
           _TravelBanner(name: state.travelName ?? ''),
           const SizedBox(height: AppSpacing.sm),
         ],
-        _DateLine(now: now, locationName: state.locationName, scheme: scheme),
+        _DateLine(
+          now: state.now,
+          locationName: state.locationName,
+          scheme: scheme,
+        ),
         const SizedBox(height: AppSpacing.block),
-        _LiveCountdown(nextPrayer: next, currentPrayer: state.currentPrayer),
-        const SizedBox(height: AppSpacing.emphasis),
-        SectionHeader(
-          label: l10n.homeDailySchedule,
-          trailing: UiText(
-            day.methodName,
-            type: UiTextType.labelSmall,
-            color: scheme.onSurfaceVariant,
-            letterSpacing: AppTypeDetail.actionLetterSpacing,
-            fontWeight: AppWeight.medium,
-          ),
+        _LiveCountdown(
+          nextPrayer: state.nextPrayer,
+          currentPrayer: state.currentPrayer,
         ),
-        const SizedBox(height: AppSpacing.xs),
-        _PrayerTimeline(
-          prayers: day.prayers,
-          now: now,
-          next: next,
-          mutedIds: mutedIds,
-          date: day.date,
-          onToggleMute: (prayer) => ref
-              .read(mutedPrayersProvider.notifier)
-              .toggle(NotificationService.prayerIdFor(day.date, prayer.kind)),
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        SolarCard(day: day),
-        const SizedBox(height: AppSpacing.xxxl),
-        _SunsetFooter(methodLabel: state.methodLabel, sunset: day.sunset),
-        const SizedBox(height: AppSpacing.huge),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.lock_outline,
-              size: AppIconSize.xs,
-              color: scheme.onSurfaceVariant.withValues(
-                alpha: AppOpacity.secondaryText,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            // `Flexible` is load-bearing: a bare Text in a Row gets unbounded
-            // width and paints past the card at 200% text in every locale.
-            Flexible(
-              child: UiText(
-                l10n.homePrivacyNote,
-                type: UiTextType.labelSmall,
-                color: scheme.onSurfaceVariant.withValues(
-                  alpha: AppOpacity.secondaryText,
-                ),
-                letterSpacing: AppTypeDetail.actionLetterSpacing,
-                fontWeight: AppWeight.medium,
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-        ),
+        const SizedBox(height: AppSpacing.sm),
+        _NextPrayerMute(nextPrayer: state.nextPrayer),
       ],
     );
   }
@@ -377,52 +326,34 @@ class _DateLine extends StatelessWidget {
   }
 }
 
-class _PrayerTimeline extends StatelessWidget {
-  const _PrayerTimeline({
-    required this.prayers,
-    required this.now,
-    required this.next,
-    required this.mutedIds,
-    required this.date,
-    required this.onToggleMute,
-  });
+/// The only per-prayer control left on Home: silence (or restore) the adhan for
+/// the exact occurrence the hero is counting down to. After Isha that occurrence
+/// belongs to tomorrow, so the id comes from [PrayerTime.time], never `now`.
+class _NextPrayerMute extends ConsumerWidget {
+  const _NextPrayerMute({required this.nextPrayer});
 
-  final List<PrayerTime> prayers;
-  final DateTime now;
-  final PrayerTime? next;
-  final Set<String> mutedIds;
-  final DateTime date;
-  final ValueChanged<PrayerTime> onToggleMute;
+  final PrayerTime? nextPrayer;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final next = nextPrayer;
+    if (next == null) return const SizedBox.shrink();
 
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          for (var i = 0; i < prayers.length; i++) ...[
-            if (i > 0)
-              Divider(
-                height: AppStroke.hairline,
-                indent: AppSpacing.xxxl + AppSpacing.touch + AppSpacing.lg,
-                endIndent: AppSpacing.xxxl,
-                color: scheme.outlineVariant.withValues(
-                  alpha: AppOpacity.hairline,
-                ),
-              ),
-            PrayerScheduleTile(
-              prayer: prayers[i],
-              status: _statusFor(prayers[i], now, next),
-              muted: mutedIds.contains(
-                NotificationService.prayerIdFor(date, prayers[i].kind),
-              ),
-              onToggleMute: () => onToggleMute(prayers[i]),
-              isLast: i == prayers.length - 1,
-            ),
-          ],
-        ],
+    final l10n = AppLocalizations.of(context);
+    final id = PrayerKeys.occurrenceId(next.time, next.kind);
+    final muted = ref.watch(mutedPrayersProvider).value?.contains(id) ?? false;
+    final label = muted ? l10n.homeUnmuteNext : l10n.homeSilenceNext;
+
+    return Semantics(
+      label: label,
+      button: true,
+      excludeSemantics: true,
+      child: AppButton(
+        key: const Key('home-next-mute'),
+        label: muted ? l10n.prayerMuted : label,
+        icon: muted ? Icons.volume_off : Icons.volume_up_outlined,
+        variant: AppButtonVariant.outlined,
+        onPressed: () => ref.read(mutedPrayersProvider.notifier).toggle(id),
       ),
     );
   }
@@ -431,8 +362,8 @@ class _PrayerTimeline extends StatelessWidget {
 /// Rebuilds only the countdown, once a second.
 ///
 /// [HomeState] is emitted on prayer boundaries; the second hand lives here so
-/// the date line, prayer list and solar card are not rebuilt sixty times a
-/// minute for a string only this hero shows.
+/// the date line is not rebuilt sixty times a minute for a string only this
+/// hero shows.
 class _LiveCountdown extends ConsumerWidget {
   const _LiveCountdown({required this.nextPrayer, required this.currentPrayer});
 
@@ -464,71 +395,6 @@ class _LiveCountdown extends ConsumerWidget {
       progress: total <= 0 ? 0 : (elapsed / total).clamp(0.0, 1.0),
     );
   }
-}
-
-/// Method label and sunset countdown. Ticks with the same shared clock as
-/// [_LiveCountdown] rather than forcing a whole-body rebuild.
-class _SunsetFooter extends ConsumerWidget {
-  const _SunsetFooter({required this.methodLabel, required this.sunset});
-
-  final String methodLabel;
-  final DateTime sunset;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
-    final l10n = AppLocalizations.of(context);
-    final now = ref.watch(homeClockProvider).value ?? DateTime.now();
-    final sunsetIn = sunset.difference(now);
-    final style = TextStyle(
-      letterSpacing: AppTypeDetail.footerTracking,
-      color: scheme.onSurfaceVariant.withValues(
-        alpha: AppOpacity.secondaryText,
-      ),
-    );
-
-    return Row(
-      children: [
-        // Both labels are Flexible: the countdown grows through the day and an
-        // Expanded sibling would squeeze it out of the row entirely.
-        Flexible(
-          child: UiText(
-            methodLabel.toUpperCase(),
-            type: UiTextType.labelSmall,
-            style: style,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.end,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Icon(Icons.wb_twilight, size: AppIconSize.sm, color: scheme.primary),
-        const SizedBox(width: AppSpacing.sm),
-        Flexible(
-          child: UiText(
-            (sunsetIn.isNegative
-                    ? l10n.homeSunsetAt(TimeFormatter.clock(sunset))
-                    : l10n.homeSunsetIn(TimeFormatter.longCountdown(sunsetIn)))
-                .toUpperCase(),
-            type: UiTextType.labelSmall,
-            style: style,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-PrayerTileStatus _statusFor(PrayerTime prayer, DateTime now, PrayerTime? next) {
-  if (prayer.time.isAfter(now)) {
-    if (next != null && next.kind == prayer.kind && next.time == prayer.time) {
-      return PrayerTileStatus.active;
-    }
-    return PrayerTileStatus.upcoming;
-  }
-  return PrayerTileStatus.passed;
 }
 
 /// Debug-only harness for the full-screen adhan presenter.

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:mawaqit/core/utils/hijri_dates.dart';
 import 'package:mawaqit/core/utils/time_formatter.dart';
@@ -26,6 +28,12 @@ class PrayerWidgetSnapshot {
     required this.showQuickActions,
     required this.activeKind,
     required this.pastKinds,
+    required this.clockEntries,
+    required this.clockNames,
+    required this.clockTimeLabels,
+    required this.clockHijri,
+    required this.countdownPrefix,
+    required this.countdownUnits,
   });
 
   final String locationShort;
@@ -38,6 +46,26 @@ class PrayerWidgetSnapshot {
   final bool showQuickActions;
   final PrayerKind activeKind;
   final Set<PrayerKind> pastKinds;
+
+  /// Today's five occurrences plus tomorrow's Fajr, in chronological order.
+  /// The native minute tick uses these to move the accent dot and the next
+  /// prayer on without waiting for Flutter to be resumed.
+  final List<PrayerTime> clockEntries;
+  final String clockNames;
+
+  /// Pre-formatted counterparts of [clockEntries]. The native tick cannot
+  /// format a time itself without duplicating the app's locale and 12/24-hour
+  /// settings, so Dart sends the labels alongside the epochs.
+  final String clockTimeLabels;
+
+  /// Today's and tomorrow's Hijri line, in the same order as [clockEntries]'s
+  /// two days. Only the sixth occurrence (tomorrow's Fajr) needs the second one.
+  final String clockHijri;
+  final String countdownPrefix;
+  final String countdownUnits;
+
+  String get clockTimes =>
+      clockEntries.map((e) => e.time.millisecondsSinceEpoch).join(';');
 
   bool isActive(PrayerKind kind) => kind == activeKind;
   bool isPast(PrayerKind kind) => pastKinds.contains(kind);
@@ -69,6 +97,14 @@ class PrayerWidgetSnapshot {
       for (final kind in PrayerKind.values)
         if (day.prayer(kind)?.time.isBefore(now) ?? false) kind,
     };
+    final hijriDate = _hijri(now, l10n);
+
+    // Tomorrow's Fajr closes the sequence: after Isha the widget must roll the
+    // accent dot onto a *future* occurrence, not back onto today's past Fajr.
+    final entries = <PrayerTime>[
+      ...PrayerKind.five.map(day.prayer).whereType<PrayerTime>(),
+      PrayerTime(kind: PrayerKind.fajr, time: day.nextDayFajr),
+    ];
 
     return PrayerWidgetSnapshot(
       locationShort: _shorten(
@@ -79,7 +115,7 @@ class PrayerWidgetSnapshot {
       nextPrayerCountdown: l10n.widgetIn(
         TimeFormatter.longCountdown(countdown),
       ),
-      hijriDate: _hijri(now, l10n),
+      hijriDate: hijriDate,
       // True black only makes sense in dark mode; a light-theme AMOLED flag is
       // remembered but deliberately not applied to the widget either.
       amoled: settings.amoled && darkThemeEffective,
@@ -87,6 +123,22 @@ class PrayerWidgetSnapshot {
       showQuickActions: settings.widgetShowQuickActions,
       activeKind: next.kind,
       pastKinds: pastKinds,
+      clockEntries: entries,
+      clockNames: entries.map((e) => e.kind.localized(l10n)).join(';'),
+      clockTimeLabels: entries
+          .map((e) => TimeFormatter.clock(e.time))
+          .join(';'),
+      clockHijri: [
+        hijriDate,
+        _hijri(day.date.add(const Duration(days: 1)), l10n),
+      ].join(';'),
+      countdownPrefix: l10n.widgetIn(''),
+      countdownUnits: jsonEncode({
+        'd': l10n.unitDays,
+        'h': l10n.unitHours,
+        'm': l10n.unitMinutes,
+        's': l10n.unitSeconds,
+      }),
     );
   }
 

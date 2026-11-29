@@ -25,6 +25,19 @@ void main() {
     );
   });
 
+  test('the next occurrence after Isha is tomorrow, not today', () {
+    // 21:00 on the 21st: "next" is tomorrow's Fajr. Deriving the mute id from
+    // `now` used to silence today's already-passed Fajr instead.
+    final now = DateTime(2026, 9, 21, 21);
+    final next = PrayerTime(
+      kind: PrayerKind.fajr,
+      time: DateTime(2026, 9, 22, 5, 9),
+    );
+    expect(now.day, isNot(next.time.day));
+    expect(PrayerKeys.occurrenceIdFor(next), '2026-09-22_fajr');
+    expect(PrayerKeys.occurrenceIdFor(null), isNull);
+  });
+
   test('occurrenceId zero-pads single-digit months and days', () {
     // The stamp is a storage key, so "2026-1-5" and "2026-01-05" must not both
     // be reachable — only the padded form is written.

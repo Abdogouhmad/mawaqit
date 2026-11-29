@@ -78,6 +78,55 @@ void main() {
       expect(compareUpdateVersions('1.2.0+build.1', '1.2.0+build.2'), 0);
       expect(() => compareUpdateVersions('', 'x'), returnsNormally);
     });
+
+    test('a legacy suffix cannot make an installed build look older', () {
+      expect(compareUpdateVersions('1.1.2beta', '1.1.2'), 0);
+      expect(
+        compareUpdateVersions('1.1.2beta', '1.1.2-beta.1'),
+        greaterThan(0),
+      );
+      expect(compareUpdateVersions('1.1.2beta', '1.1.3'), lessThan(0));
+    });
+  });
+
+  group('release identity', () {
+    test('legacy names normalize to their numeric core', () {
+      expect(parseUpdateVersion('1.1.2beta')!.canonical, '1.1.2');
+      expect(parseUpdateVersion('1.1.2-beta.1')!.canonical, '1.1.2-beta.1');
+      expect(parseUpdateVersion('beta'), isNull);
+      expect(canonicalUpdateVersion('1.2.0+build.9'), '1.2.0');
+    });
+
+    test('suppression identity includes the channel', () {
+      final beta = updateIdentity('1.2.0', UpdateChannel.beta);
+      final stable = updateIdentity('1.2.0', UpdateChannel.stable);
+      expect(beta, isNot(stable));
+      expect(isSameUpdateIdentity(beta, '1.2.0', UpdateChannel.beta), isTrue);
+      expect(
+        isSameUpdateIdentity(beta, '1.2.0', UpdateChannel.stable),
+        isFalse,
+      );
+      // Installs predating the identity key stored the raw manifest string.
+      expect(
+        isSameUpdateIdentity('1.1.2beta', '1.1.2', UpdateChannel.stable),
+        isTrue,
+      );
+      expect(isSameUpdateIdentity('', '1.2.0', UpdateChannel.stable), isFalse);
+    });
+
+    test('each release/channel gets its own notification id', () {
+      final first = updateNotificationId('1.2.0', UpdateChannel.stable);
+      final beta = updateNotificationId('1.2.0', UpdateChannel.beta);
+      final next = updateNotificationId('1.2.1', UpdateChannel.stable);
+      expect(first, greaterThanOrEqualTo(3_000_000));
+      expect(first, lessThan(3_100_000));
+      expect(beta, isNot(first));
+      expect(next, isNot(first));
+      expect(
+        updateNotificationId('1.2.0+build.2', UpdateChannel.stable),
+        first,
+      );
+    });
   });
 
   group('channel-aware manifest URL', () {

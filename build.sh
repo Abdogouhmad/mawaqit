@@ -100,10 +100,26 @@ else
   BUILD_NUMBER="${VERSION_RAW#*+}"
   [[ "$BUILD_NUMBER" == "$VERSION_RAW" ]] && BUILD_NUMBER=""   # no '+' present
 fi
+# Strict semver only: a legacy spelling such as `1.1.2beta` used to be parsed
+# by Gradle as patch 0, which made an installed beta look older than its own
+# manifest and re-armed the OTA prompt. Reject it here rather than shipping a
+# second identity for the same build.
+if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+  err "Version '$VERSION' is not valid semver."
+  err "Use major.minor.patch[-prerelease], e.g. 1.2.0 or 1.2.0-beta.1."
+  exit 1
+fi
 # Pre-release suffixes (e.g. -beta.1) do not change the Android versionCode,
 # so compare and tag on the core semver only.
 SEMVER_CORE="${VERSION%%-*}"
 IFS='.' read -r MAJOR MINOR PATCH <<< "$SEMVER_CORE"
+for PART in "$MAJOR" "$MINOR" "$PATCH"; do
+  if ! [[ "$PART" =~ ^[0-9]+$ ]]; then
+    err "Version '$VERSION' has a non-numeric core ('$SEMVER_CORE')."
+    err "Use major.minor.patch[-prerelease], e.g. 1.2.0-beta.1."
+    exit 1
+  fi
+done
 VERSION_CODE=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))
 TAG="v${VERSION}"
 

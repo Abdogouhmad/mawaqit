@@ -150,6 +150,22 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/prayer_widget_home_widget" />
         </receiver>
+        <!-- One-minute native tick for the widget's countdown and dot state.
+             Flutter cannot repaint a launcher card while the app is in the
+             background, so the widget keeps its own clock from the resolved
+             occurrence list written by PrayerWidgetService. -->
+        <receiver
+            android:name=".WidgetClockReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.mawaqit.widget.CLOCK_TICK" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

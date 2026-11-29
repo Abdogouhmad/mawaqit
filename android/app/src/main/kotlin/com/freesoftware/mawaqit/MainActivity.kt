@@ -118,6 +118,13 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // The app is alive again: make sure the widget's minute clock is armed
+        // even if a reboot, an update or Doze dropped it. Fail quietly — the
+        // widget is best-effort and must never hold up the Flutter engine.
+        try {
+            WidgetClock.schedule(applicationContext)
+        } catch (_: Exception) {
+        }
         // Inside the MethodChannel's `.apply {}` receiver below, `this` is the
         // channel — so keep the Activity context here for PrayerScheduler calls.
         val activity = this

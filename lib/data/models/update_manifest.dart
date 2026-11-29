@@ -16,6 +16,18 @@ import 'package:mawaqit/data/models/update_channel.dart';
 /// Strict 64-hex SHA-256 — the only checksum an update may be installed with.
 final RegExp _checksumPattern = RegExp(r'^[a-fA-F0-9]{64}$');
 
+/// A strict `major.minor.patch[-prerelease][+build]` release name.
+final RegExp _semverPattern = RegExp(
+  r'^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?$',
+);
+
+/// Fallback for release names shipped before CI enforced semver (`1.1.2beta`).
+///
+/// Only the numeric prefix is trustworthy; the suffix is ambiguous without a
+/// hyphen, so it is treated as build metadata rather than a prerelease that
+/// might outrank a later manifest.
+final RegExp _legacyVersionPattern = RegExp(r'^(\d+)\.(\d+)\.(\d+)');
+
 /// Whether [value] is a checksum we are willing to install against.
 ///
 /// Following Keyel's OTA policy, a missing or malformed hash fails closed:
@@ -106,8 +118,13 @@ class UpdateManifest {
   /// Whether an installed [currentVersionCode] is forced to update: either
   /// the newest release is explicitly [mandatory], or the installed build has
   /// dropped below [minSupportedVersionCode].
-  bool isMandatoryFor(int currentVersionCode) {
-    if (!isNewerThan(currentVersionCode)) return false;
+  ///
+  /// [newer] is supplied by the update service, which decides "newer" from
+  /// the canonical version names first and only falls back to codes. Passing it
+  /// explicitly keeps that decision in one place — a code-only floor would
+  /// otherwise re-arm a mandatory prompt for a build that is already current.
+  bool isMandatoryFor(int currentVersionCode, {bool? newer}) {
+    if (!(newer ?? isNewerThan(currentVersionCode))) return false;
     if (mandatory) return true;
     final floor = minSupportedVersionCode;
     return floor != null && currentVersionCode < floor;
@@ -131,7 +148,7 @@ class UpdateManifest {
   /// install unverified.
   bool get isInstallable =>
       channelType != null &&
-      latestVersionName.trim().isNotEmpty &&
+      parseUpdateVersion(latestVersionName) != null &&
       isSecureUpdateUrl(apkUrl) &&
       isValidUpdateChecksum(sha256);
 
@@ -156,22 +173,134 @@ class UpdateManifest {
   }
 }
 
+/// One parsed release name, independent of the platform's version code.
+class ParsedUpdateVersion {
+  const ParsedUpdateVersion({
+    required this.major,
+    required this.minor,
+    required this.patch,
+    this.prerelease = '',
+  });
+
+  final int major;
+  final int minor;
+  final int patch;
+  final String prerelease;
+
+  /// The identity used for comparisons and suppression bookkeeping.
+  ///
+  /// Build metadata is deliberately dropped: `1.2.0+build.1` and
+  /// `1.2.0+build.2` are the same release to the updater.
+  String get canonical =>
+      '$major.$minor.$patch${prerelease.isEmpty ? '' : '-$prerelease'}';
+
+  /// SemVer precedence of the numeric core, lowest part last.
+  int compareCore(ParsedUpdateVersion other) {
+    final a = [major, minor, patch];
+    final b = [other.major, other.minor, other.patch];
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return a[i].compareTo(b[i]);
+    }
+    return 0;
+  }
+}
+
+/// Parses a release name into its comparable parts, or `null` if it has no
+/// numeric `major.minor.patch` prefix at all.
+///
+/// Strict SemVer keeps its prerelease. Legacy names without the hyphen
+/// (`1.1.2beta`) normalize to the bare core: the suffix is ambiguous, and an
+/// ambiguous prerelease must never turn an installed build into an "older"
+/// one that a manifest can keep offering.
+ParsedUpdateVersion? parseUpdateVersion(String? value) {
+  if (value == null) return null;
+  final text = value.trim();
+  final strict = _semverPattern.firstMatch(text);
+  if (strict != null) {
+    return ParsedUpdateVersion(
+      major: int.parse(strict.group(1)!),
+      minor: int.parse(strict.group(2)!),
+      patch: int.parse(strict.group(3)!),
+      prerelease: strict.group(4) ?? '',
+    );
+  }
+  final legacy = _legacyVersionPattern.firstMatch(text);
+  if (legacy == null) return null;
+  return ParsedUpdateVersion(
+    major: int.parse(legacy.group(1)!),
+    minor: int.parse(legacy.group(2)!),
+    patch: int.parse(legacy.group(3)!),
+  );
+}
+
+/// Stable identity of a release, used for notification/banner suppression.
+String canonicalUpdateVersion(String version) =>
+    parseUpdateVersion(version)?.canonical ?? version.trim();
+
+/// Key under which a release is remembered for one [channel].
+///
+/// Including the channel stops a banner dismissed on beta from hiding the
+/// stable release with the same version string.
+String updateIdentity(String version, UpdateChannel channel) =>
+    '${channel.storageKey}:${canonicalUpdateVersion(version)}';
+
+/// Whether a stored suppression key refers to [version] on [channel].
+///
+/// Older installs stored the raw manifest string, so those values are still
+/// honoured instead of re-announcing a release after the app is updated.
+bool isSameUpdateIdentity(
+  String? stored,
+  String version,
+  UpdateChannel channel,
+) {
+  if (stored == null) return false;
+  final value = stored.trim();
+  if (value.isEmpty) return false;
+  // New writes store `channel:canonical-version`. Older writes stored the raw
+  // manifest name, including legacy spellings such as `1.1.2beta`, so both sides
+  // of the comparison are canonicalized before they are matched.
+  return value == updateIdentity(version, channel) ||
+      value == version.trim() ||
+      canonicalUpdateVersion(value) == canonicalUpdateVersion(version);
+}
+
+/// Android notification id for one [version] on one [channel].
+///
+/// A fixed id meant a beta announcement stayed in the shade under a new
+/// release's text. Hashing the stable identity gives each release its own row
+/// without risking the signed-int cap or the widget's id bucket.
+int updateNotificationId(String version, UpdateChannel channel) {
+  const int start = 3_000_000;
+  const int span = 100_000;
+  var hash = 2166136261;
+  for (final codeUnit in updateIdentity(version, channel).codeUnits) {
+    hash ^= codeUnit;
+    hash = (hash * 16777619) & 0xffffffff;
+  }
+  return start + hash % span;
+}
+
 /// Compares two version strings using SemVer precedence, including
 /// pre-releases (`1.9.0 > 1.9.0-beta.10 > 1.9.0-beta.2 > 1.9.0-beta.1`).
 ///
-/// Android's `versionCode` is authoritative for installing, but beta builds
-/// share the core code with their eventual stable release, so it cannot tell
-/// `0.17.0-beta.1` from `0.17.0`. This comparison breaks that tie. Malformed
-/// input degrades to comparing zero-valued cores rather than throwing.
+/// `versionCode` decides whether an APK can be installed, but beta builds share
+/// the core code with their eventual stable release and a malformed legacy
+/// name can produce a *lower* code than its own semver. Names are therefore the
+/// primary ordering here. Malformed input degrades to a zero core rather than
+/// throwing, so a bad manifest can never crash an update check.
 int compareUpdateVersions(String a, String b) {
-  final coreA = _versionCore(a);
-  final coreB = _versionCore(b);
-  for (var i = 0; i < coreA.length; i++) {
-    if (coreA[i] != coreB[i]) return coreA[i].compareTo(coreB[i]);
-  }
+  final parsedA =
+      parseUpdateVersion(a) ??
+      const ParsedUpdateVersion(major: 0, minor: 0, patch: 0);
+  final parsedB =
+      parseUpdateVersion(b) ??
+      const ParsedUpdateVersion(major: 0, minor: 0, patch: 0);
 
-  final preA = _prerelease(a);
-  final preB = _prerelease(b);
+  final core = parsedA.compareCore(parsedB);
+  if (core != 0) return core;
+
+  final preA = parsedA.prerelease;
+  final preB = parsedB.prerelease;
   if (preA.isEmpty && preB.isEmpty) return 0;
   // A release version always outranks any of its pre-releases.
   if (preA.isEmpty) return 1;
@@ -194,19 +323,4 @@ int compareUpdateVersions(String a, String b) {
     }
   }
   return idsA.length.compareTo(idsB.length);
-}
-
-List<int> _versionCore(String version) {
-  final withoutBuild = version.split('+').first;
-  final core = withoutBuild.split('-').first.split('.');
-  return List<int>.generate(
-    3,
-    (i) => i < core.length ? int.tryParse(core[i]) ?? 0 : 0,
-  );
-}
-
-String _prerelease(String version) {
-  final withoutBuild = version.split('+').first;
-  final parts = withoutBuild.split('-');
-  return parts.length < 2 ? '' : parts.sublist(1).join('-');
 }

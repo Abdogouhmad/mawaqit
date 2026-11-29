@@ -85,6 +85,13 @@ class MutedPrayersController extends AsyncNotifier<Set<String>> {
 
   bool isMuted(String prayerId) => state.value?.contains(prayerId) ?? false;
 
+  /// One-way version of [toggle] for explicit "silence this adhan" actions:
+  /// tapping twice must never quietly unmute the prayer again.
+  Future<void> mute(String prayerId) async {
+    if (isMuted(prayerId)) return;
+    await toggle(prayerId);
+  }
+
   Future<void> toggle(String prayerId) async {
     final store = ref.read(mutedPrayersStoreProvider);
     final current = state.value ?? await store.load();

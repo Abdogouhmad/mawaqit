@@ -13,16 +13,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-29
+
+The next-prayer release. Home is deliberately reduced to one answer and one
+action; the full schedule lives in Times, and the launcher widget now shows the
+whole answer in a single fixed 2×2 card.
+
+### Fixed
+
+- OTA checks no longer keep offering a release a device already has. Version
+  comparisons now normalize legacy names such as `1.1.2beta` before looking at
+  `versionCode`, so a malformed code can no longer make an installed build look
+  older than it is. Banner and notification suppression are also keyed by the
+  normalized version and channel instead of the raw manifest string.
+- A failed silent check no longer leaves an old update banner on screen; failed
+  checks now clear the stale manifest and result for every caller.
+- The launcher widget now refreshes once a minute on the native side: the next
+  prayer name, countdown, absolute time, Hijri line and five-dot sequence all
+  follow the clock instead of freezing until the app was opened again.
+- Widget taps now land on Times from both cold and warm launches: the launch URI
+  is read directly so launcher-added query markers cannot drop it, and the
+  generated Glance click keeps the Android 14+ background-start exemption that
+  previously left a blank screen.
+- "Silence next adhan" now mutes the date of the *next occurrence*, so after
+  Isha it silences tomorrow's Fajr rather than today's already-passed one. The
+  action is idempotent — tapping it again no longer unmutes the adhan.
+
 ### Changed
 
-- Home's countdown hero now keeps the prayer name, countdown and time detail as
-  separate, readable lines at 200% text, with the compact single-line hero
-  unchanged at standard text sizes.
-- The 2×2 launcher widget leads with the next prayer and countdown, while the
-  4×2 widget adds the absolute time, location, Hijri line, day strip and a short
-  localized Times hint.
+- **Home is now a single countdown hero plus a mute control.** The five-row
+  daily schedule, solar card, sunset/method footer and privacy note have moved
+  out of Home; Times keeps the full schedule and insights. The travel banner,
+  pull-to-refresh, battery-access prompt and debug adhan preview remain.
+- **The launcher widget is a fixed 2×2 card.** Location, Hijri date, next prayer,
+  countdown, absolute time and the five-dot sequence all fit in one cell; the
+  widget no longer needs to be resized to reveal its details.
 - Widget settings now explains where the optional Hijri date and Times hint
   appear instead of repeating each switch label.
+- OTA and widget code paths were tightened in place: one hydration, one widget
+  layout and identity-based check/notification bookkeeping replace the old
+  duplicate checks and size variants. Unrelated screens were left alone.
 
 ## [1.0.0] - 2026-11-24
 

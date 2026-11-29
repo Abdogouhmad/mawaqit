@@ -131,10 +131,10 @@ class AppSettings {
   /// Flutter app and does not cover the spring physics.
   final bool reduceMotion;
 
-  /// Whether the Glance card shows the Hijri line (medium widget only).
+  /// Whether the fixed 2×2 Glance card shows the Hijri line.
   final bool widgetShowHijri;
 
-  /// Whether the medium widget shows the quick-action hint. Actual actions live
+  /// Whether the fixed 2×2 widget shows the quick-action hint. Actual actions live
   /// in the widget configuration screen: Glance emits one root tap target, so
   /// a second tappable region would need hand-written native code.
   final bool widgetShowQuickActions;

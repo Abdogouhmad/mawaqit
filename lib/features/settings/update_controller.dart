@@ -56,7 +56,10 @@ class UpdateState {
   final UpdateErrorCode? error;
   final String? errorDetail;
 
-  /// Version whose global announcement banner was dismissed.
+  /// Identity of the release whose global banner was dismissed.
+  ///
+  /// Stored as `channel:canonical-version`, never as raw manifest text, so a
+  /// reformatted `1.1.2beta` cannot bring back a banner already dismissed.
   final String? dismissedVersion;
 
   /// Whether silent checks (launch / resume / timer) are enabled.
@@ -171,6 +174,16 @@ class UpdateNotifier extends Notifier<UpdateState> {
   @override
   UpdateState build() => const UpdateState();
 
+  /// Invalidates in-flight checks when the channel changes. Without it a slow
+  /// stable fetch can land after a beta switch and overwrite the new channel's
+  /// result (and label its notification with the wrong channel).
+  int _checkGeneration = 0;
+
+  /// Persisted state is read once, by the first caller (the check host or the
+  /// Update Center). A second hydrate cannot overwrite a result already on the
+  /// wire with defaults from disk.
+  bool _hydrated = false;
+
   UpdateStore get _store => ref.read(updateStoreProvider);
 
   NotificationService get _notifications =>
@@ -178,6 +191,11 @@ class UpdateNotifier extends Notifier<UpdateState> {
 
   /// Hydrates the persisted bookkeeping (reads once, lazily).
   Future<void> hydrate() async {
+    if (_hydrated) return;
+    _hydrated = true;
+    // Anything already on the wire started before the persisted channel and
+    // dismissal were known; its result must not be committed.
+    _checkGeneration++;
     final last = await _store.lastUpdateCheck();
     final result = await _store.lastUpdateCheckResult();
     final dismissed = await _store.dismissedVersion();
@@ -206,13 +224,13 @@ class UpdateNotifier extends Notifier<UpdateState> {
   Future<void> checkForUpdates({bool userInitiated = true}) async {
     if (state.isChecking || state.isDownloading) return;
 
-    final previousStatus = state.status;
+    final generation = ++_checkGeneration;
     state = state.copyWith(status: UpdateStatus.checking, clearError: true);
 
     final service = ref.read(updateServiceProvider);
     final channel = state.channel;
     final manifest = await service.fetchManifest(channel: channel);
-    if (!ref.mounted) return;
+    if (!ref.mounted || generation != _checkGeneration) return;
 
     final outcome = service.check(
       manifest: manifest,
@@ -221,29 +239,34 @@ class UpdateNotifier extends Notifier<UpdateState> {
       channel: channel,
     );
 
-    if (outcome == UpdateCheckResult.checkFailed) {
+    if (manifest == null || outcome == UpdateCheckResult.checkFailed) {
       // A failed check is still a check: persist the timestamp + "failed"
       // result so the user can tell "check failed" from "never checked".
       await ref.read(lastUpdateCheckProvider.notifier).markChecked();
       await ref
           .read(lastUpdateCheckResultProvider.notifier)
           .markResult(outcome);
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _checkGeneration) return;
       state = state.copyWith(
-        // A silent failure must not replace a useful screen with an error.
-        status: userInitiated ? UpdateStatus.idle : previousStatus,
-        checkResult: userInitiated ? outcome : state.checkResult,
-        clearManifest: userInitiated,
+        // Never keep showing a release the latest check could not verify.
+        status: UpdateStatus.idle,
+        checkResult: userInitiated ? outcome : null,
+        clearManifest: true,
+        clearCheckResult: !userInitiated,
       );
       return;
     }
 
+    final dismissed = await _store.dismissedVersion();
+    if (!ref.mounted || generation != _checkGeneration) return;
     state = state.copyWith(
-      status: UpdateStatus.available,
+      status: outcome == UpdateCheckResult.upToDate
+          ? UpdateStatus.idle
+          : UpdateStatus.available,
       manifest: manifest,
       checkResult: outcome,
       clearError: true,
-      dismissedVersion: await _store.dismissedVersion(),
+      dismissedVersion: dismissed,
     );
 
     await ref.read(lastUpdateCheckProvider.notifier).markChecked();
@@ -251,29 +274,47 @@ class UpdateNotifier extends Notifier<UpdateState> {
 
     // Only a silent discovery announces itself; an explicit "Check now" is
     // already visible on screen and should not post a notification.
-    if (!userInitiated) await _notifyIfNew(manifest);
+    if (!userInitiated) {
+      await _notifyIfNew(manifest, channel, generation);
+    }
   }
 
   /// Fires a "Mawaqit vX.Y.Z is available" notification the first time a given
   /// release is detected, then remembers it so re-checks stay silent.
-  Future<void> _notifyIfNew(UpdateManifest? manifest) async {
+  Future<void> _notifyIfNew(
+    UpdateManifest manifest,
+    UpdateChannel channel,
+    int generation,
+  ) async {
     if (!state.autoCheck ||
-        manifest == null ||
-        !_hasRelease(state.checkResult)) {
+        !_hasRelease(state.checkResult) ||
+        generation != _checkGeneration) {
       return;
     }
+    final identity = updateIdentity(manifest.latestVersionName, channel);
     try {
-      if (await _store.lastUpdateNotifiedVersion() ==
-          manifest.latestVersionName) {
+      final notified = await _store.lastUpdateNotifiedVersion();
+      if (generation != _checkGeneration) return;
+      if (isSameUpdateIdentity(notified, manifest.latestVersionName, channel)) {
         return;
       }
       await _notifications.init(allowPrompt: false);
-      await _notifications.notifyUpdateAvailable(
+      if (generation != _checkGeneration) return;
+      // Remember it only after the platform actually accepted the post: if
+      // permission is missing the next launch gets another chance to tell the
+      // user instead of silently losing the announcement.
+      final posted = await _notifications.notifyUpdateAvailable(
         version: manifest.latestVersionName,
         releaseNotes: manifest.releaseNotes,
-        isBeta: state.channel == UpdateChannel.beta,
+        isBeta: channel == UpdateChannel.beta,
+        notificationId: updateNotificationId(
+          manifest.latestVersionName,
+          channel,
+        ),
       );
-      await _store.saveLastUpdateNotifiedVersion(manifest.latestVersionName);
+      if (posted && generation == _checkGeneration) {
+        await _store.saveLastUpdateNotifiedVersion(identity);
+      }
     } on Object catch (_) {
       // A failed notification must never surface as an update check error.
     }
@@ -341,6 +382,9 @@ class UpdateNotifier extends Notifier<UpdateState> {
     // channel's manifest while the old channel's APK is being written, then
     // verify it against the wrong checksum.
     if (state.isDownloading) return;
+    // A check already on the wire belongs to the old channel. Invalidate it so
+    // it cannot commit its result after the switch; the new check below wins.
+    _checkGeneration++;
     await _store.saveChannel(channel);
     await _store.clearDismissedVersion();
     if (!ref.mounted) return;
@@ -355,21 +399,20 @@ class UpdateNotifier extends Notifier<UpdateState> {
     await checkForUpdates(userInitiated: false);
   }
 
-  /// Hides the global banner for the currently offered version only.
+  /// Hides the global banner for the currently offered release only.
   Future<void> dismissUpdateBanner() async {
-    final version = state.manifest?.latestVersionName;
-    if (version == null) return;
-    await _store.saveDismissedVersion(version);
+    final manifest = state.manifest;
+    if (manifest == null) return;
+    final identity = updateIdentity(manifest.latestVersionName, state.channel);
+    await _store.saveDismissedVersion(identity);
     if (!ref.mounted) return;
-    state = state.copyWith(dismissedVersion: version);
+    state = state.copyWith(dismissedVersion: identity);
   }
 
   /// Dismisses an active error and returns to idle or available.
   void dismissError() {
     state = state.copyWith(
-      status: state.manifest != null
-          ? UpdateStatus.available
-          : UpdateStatus.idle,
+      status: state.hasUpdate ? UpdateStatus.available : UpdateStatus.idle,
       clearError: true,
     );
   }

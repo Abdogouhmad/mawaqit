@@ -82,6 +82,24 @@ abstract final class PrayerWidgetService {
         maghribIsPast: snapshot.isPast(PrayerKind.maghrib),
         ishaIsActive: snapshot.isActive(PrayerKind.isha),
         ishaIsPast: snapshot.isPast(PrayerKind.isha),
+        // Machine-readable clock inputs. The native receiver recomputes the
+        // visible countdown and dots from these every minute, so a launcher
+        // that stops asking Flutter to re-render never shows stale data.
+        nextPrayerAt: () {
+          final upcoming = snapshot.clockEntries.where(
+            (e) => e.time.isAfter(now),
+          );
+          final target = upcoming.isEmpty
+              ? snapshot.clockEntries.last
+              : upcoming.first;
+          return target.time.millisecondsSinceEpoch.toString();
+        }(),
+        prayerTimes: snapshot.clockTimes,
+        prayerNames: snapshot.clockNames,
+        clockTimeLabels: snapshot.clockTimeLabels,
+        clockHijri: snapshot.clockHijri,
+        countdownPrefix: snapshot.countdownPrefix,
+        countdownUnits: snapshot.countdownUnits,
       );
       await PrayerWidgetHomeWidget.updateWidget();
     } catch (_) {

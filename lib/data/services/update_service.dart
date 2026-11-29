@@ -134,24 +134,31 @@ class UpdateService {
       return UpdateCheckResult.upToDate;
     }
 
-    // versionCode is authoritative, but beta builds share it with their
-    // eventual stable release. Break that tie with semver precedence so a beta
-    // user switching to stable can still see the final release.
-    final newerByCode = manifest.isNewerThan(currentVersionCode);
-    final newerByName =
-        manifest.latestVersionCode == currentVersionCode &&
-        currentVersionName != null &&
-        compareUpdateVersions(manifest.latestVersionName, currentVersionName) >
-            0;
-    if (!newerByCode && !newerByName) {
+    // Names decide first. A beta build can carry a versionCode derived from a
+    // malformed name (`1.1.2beta` used to derive 10100, not 10102), and trusting
+    // that code alone re-offers the very release already installed. Only when
+    // the installed name cannot be parsed at all do we fall back to codes.
+    final installed = parseUpdateVersion(currentVersionName);
+    final offered = parseUpdateVersion(manifest.latestVersionName);
+    final bool hasNewer;
+    if (installed != null && offered != null) {
+      hasNewer =
+          compareUpdateVersions(
+            manifest.latestVersionName,
+            currentVersionName!,
+          ) >
+          0;
+    } else if (currentVersionCode <= 0) {
+      // An unknown install with no code must never be nudged into an update.
       return UpdateCheckResult.upToDate;
+    } else {
+      hasNewer = manifest.isNewerThan(currentVersionCode);
     }
+    if (!hasNewer) return UpdateCheckResult.upToDate;
 
-    final floor = manifest.minSupportedVersionCode;
-    if (manifest.mandatory || (floor != null && currentVersionCode < floor)) {
-      return UpdateCheckResult.updateMandatory;
-    }
-    return UpdateCheckResult.updateAvailable;
+    return manifest.isMandatoryFor(currentVersionCode, newer: true)
+        ? UpdateCheckResult.updateMandatory
+        : UpdateCheckResult.updateAvailable;
   }
 
   /// Downloads and installs the manifest's APK.

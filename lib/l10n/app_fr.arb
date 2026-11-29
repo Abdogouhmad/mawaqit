@@ -18,6 +18,8 @@
   "homeDailySchedule": "Horaires du jour",
   "homePrivacyNote": "Privé et hors ligne. Aucune donnée ne quitte votre téléphone.",
   "homeNextPrayer": "PROCHAINE PRIÈRE",
+  "homeSilenceNext": "Couper le prochain appel",
+  "homeUnmuteNext": "Réactiver le prochain appel",
   "homeStart": "Début",
   "homeSunsetAt": "Coucher du soleil à {time}",
   "homeSunsetIn": "Coucher du soleil dans {countdown}",
@@ -75,6 +77,7 @@
   "notifAdhanTitleName": "Adhan — {name}",
   "notifUpdateAvailable": "Mawaqit {version} est disponible",
   "notifUpdateAvailableBeta": "Mawaqit {version} est disponible (Bêta)",
+  "updateNotificationFallback": "Une nouvelle version de Mawaqit est prête à être installée.",
   "navSettings": "Paramètres",
   "toneSheetPreviewHint": "Touchez le haut-parleur pour écouter un son avant de le choisir.",
   "toneSheetBuiltIn": "Sons intégrés",
@@ -474,14 +477,14 @@
     "description": "Heading of the per-prayer adhan mode selector."
   },
   "widgetTitle": "Widget de l'écran d'accueil",
-  "widgetDesc": "Choisissez ce que le widget affiche et lancez les actions rapides.",
-  "widgetSizeSmall": "Petit",
+  "widgetDesc": "Une carte fixe 2×2 avec la prochaine prière, le compte à rebours, l'heure, le lieu, la date Hijri et la séquence du jour.",
+  "widgetSizeSmall": "Fixe 2×2",
   "widgetSizeMedium": "Moyen",
   "widgetNextPrayer": "Prochaine prière",
   "widgetHijriDate": "Date hijri",
-  "widgetHijriDateHint": "Affichée sur le widget moyen lorsque activée.",
+  "widgetHijriDateHint": "Affichée sur le widget lorsque activée.",
   "widgetQuickActions": "Actions rapides",
-  "widgetQuickActionsHint": "Affiche l'indice Horaires sur le widget moyen.",
+  "widgetQuickActionsHint": "Affiche l'indice Horaires sur le widget.",
   "widgetOpenTimes": "Ouvrir les horaires",
   "widgetSilenceAdhan": "Couper l'adhan",
   "widgetPreview": "Aperçu",
@@ -777,7 +780,7 @@
   "@hijriEventMawlid": {
     "description": "Name of a well-known Hijri calendar event."
   },
-  "widgetSizeHint": "Placez le widget, puis faites glisser son bord pour passer de Petit à Moyen.",
+  "widgetSizeHint": "Le widget est une carte fixe 2×2 : tous les détails tiennent sans redimensionnement.",
   "@widgetSizeHint": {
     "description": "Explains that the launcher chooses the widget size."
   },

@@ -33,6 +33,14 @@ class WidgetSettingsScreen extends ConsumerWidget {
     final asyncSettings = ref.watch(settingsProvider);
     final settings = asyncSettings.value;
 
+    // The next occurrence can be tomorrow's Fajr. Its date belongs to the
+    // occurrence, not to `home.now` — after Isha those are different days, and
+    // muting the latter used to leave tomorrow's adhan audible.
+    final next = ref.watch(homeControllerProvider).value?.nextPrayer;
+    final nextId = PrayerKeys.occurrenceIdFor(next);
+    final mutedIds = ref.watch(mutedPrayersProvider).value ?? const <String>{};
+    final nextMuted = nextId != null && mutedIds.contains(nextId);
+
     Future<void> refresh() async {
       await PrayerWidgetHomeWidget.updatePreview();
       if (!context.mounted) return;
@@ -41,14 +49,11 @@ class WidgetSettingsScreen extends ConsumerWidget {
     }
 
     Future<void> silenceNext() async {
+      if (nextId == null) return;
       // A ringing alarm is stopped first: muting the *next* occurrence would
       // otherwise leave the current one playing and look like a broken button.
       await ref.read(notificationServiceProvider).stopAlarm();
-      final home = ref.read(homeControllerProvider).value;
-      final next = home?.nextPrayer;
-      if (next == null) return;
-      final id = PrayerKeys.occurrenceId(home!.now, next.kind);
-      await ref.read(mutedPrayersProvider.notifier).toggle(id);
+      await ref.read(mutedPrayersProvider.notifier).mute(nextId);
     }
 
     return Scaffold(
@@ -134,9 +139,10 @@ class WidgetSettingsScreen extends ConsumerWidget {
                   SettingsRow(
                     icon: Icons.volume_off_outlined,
                     title: l10n.widgetSilenceAdhan,
-                    onTap: silenceNext,
-                    trailing: const Icon(
-                      Icons.chevron_right,
+                    subtitle: nextMuted ? l10n.prayerMuted : null,
+                    onTap: next == null ? null : silenceNext,
+                    trailing: Icon(
+                      nextMuted ? Icons.volume_off : Icons.chevron_right,
                       size: AppIconSize.xl,
                     ),
                   ),

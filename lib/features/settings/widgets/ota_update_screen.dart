@@ -33,13 +33,17 @@ class _OtaUpdateScreenState extends ConsumerState<OtaUpdateScreen> {
     // Auto-check on entry only if no result has been computed yet, so opening
     // the screen never forces a redundant network round-trip right after an
     // auto-check already surfaced an update.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final notifier = ref.read(updateProvider.notifier);
+      // Hydrate before checking: a persisted beta channel or dismissed release
+      // must be in place before the first request chooses a manifest or a
+      // banner. Reading the snapshot first let the default stable channel win.
+      await notifier.hydrate();
+      if (!mounted) return;
       final snapshot = ref.read(updateProvider);
-      notifier.hydrate();
       if (snapshot.status == UpdateStatus.idle &&
           snapshot.checkResult == null) {
-        notifier.checkForUpdates();
+        await notifier.checkForUpdates();
       }
     });
   }

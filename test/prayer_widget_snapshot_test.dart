@@ -88,4 +88,36 @@ void main() {
     final arabic = build(const AppSettings(), locale: 'ar');
     expect(english.hijriDate, isNot(arabic.hijriDate));
   });
+
+  test('native clock data carries six occurrences and localized units', () {
+    final snapshot = build(const AppSettings());
+    expect(snapshot.clockEntries, hasLength(6));
+    expect(snapshot.clockEntries.last.kind, PrayerKind.fajr);
+    expect(snapshot.clockEntries.last.time, DateTime(2026, 9, 22, 5, 9));
+    expect(snapshot.clockTimes.split(';'), hasLength(6));
+    expect(snapshot.clockNames.split(';').first, 'Fajr');
+    expect(snapshot.clockTimeLabels.split(';'), hasLength(6));
+    expect(snapshot.clockHijri.split(';'), hasLength(2));
+    expect(snapshot.clockHijri.split(';').first, snapshot.hijriDate);
+    expect(snapshot.countdownUnits, contains('h'));
+    expect(snapshot.countdownUnits, contains('m'));
+  });
+
+  test('after Isha the next occurrence is tomorrow, not today, Fajr', () {
+    final late = DateTime(2026, 9, 21, 21);
+    final snapshot = PrayerWidgetSnapshot.build(
+      day,
+      const AppSettings(),
+      late,
+      lookupAppLocalizations(const Locale('en')),
+      locationShort: null,
+      timeFormatterLocale: 'en',
+      darkThemeEffective: false,
+    );
+    expect(snapshot.activeKind, PrayerKind.fajr);
+    expect(
+      snapshot.clockEntries.last.time.millisecondsSinceEpoch,
+      greaterThan(late.millisecondsSinceEpoch),
+    );
+  });
 }

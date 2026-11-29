@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mawaqit/core/ui/theme/motion.dart';
 import 'package:mawaqit/data/models/update_channel.dart';
+import 'package:mawaqit/data/models/update_manifest.dart';
 import 'package:mawaqit/features/settings/update_controller.dart';
 import 'package:mawaqit/l10n/gen/app_localizations.dart';
 
@@ -37,6 +38,7 @@ class UpdateAvailableBanner extends ConsumerWidget {
           hasUpdate: s.hasUpdate,
           version: s.manifest?.latestVersionName,
           dismissedVersion: s.dismissedVersion,
+          isBetaChannel: s.channel == UpdateChannel.beta,
           isBeta:
               s.channel == UpdateChannel.beta &&
               s.manifest?.isPrerelease == true,
@@ -46,7 +48,11 @@ class UpdateAvailableBanner extends ConsumerWidget {
     final version =
         banner.hasUpdate &&
             banner.version != null &&
-            banner.version != banner.dismissedVersion
+            !isSameUpdateIdentity(
+              banner.dismissedVersion,
+              banner.version!,
+              banner.isBetaChannel ? UpdateChannel.beta : UpdateChannel.stable,
+            )
         ? banner.version
         : null;
 

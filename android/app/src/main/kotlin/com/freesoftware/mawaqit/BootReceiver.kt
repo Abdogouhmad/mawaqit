@@ -46,6 +46,13 @@ class BootReceiver : BroadcastReceiver() {
         } catch (e: Exception) {
             Log.w("BootReceiver", "Could not queue the post-$action re-arm: $e")
         }
+        // AlarmManager drops the widget's minute tick on reboot / update too.
+        // Re-arm it here so the card does not freeze until the next app launch.
+        try {
+            WidgetClock.schedule(context)
+        } catch (e: Exception) {
+            Log.w("BootReceiver", "Could not re-arm the widget clock: $e")
+        }
     }
 
     private companion object {

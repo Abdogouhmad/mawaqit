@@ -18,6 +18,8 @@
   "homeDailySchedule": "مواقيت اليوم",
   "homePrivacyNote": "خاصّي وبلا اتصال. لا تغادر بياناتك جهازك.",
   "homeNextPrayer": "الصلاة القادمة",
+  "homeSilenceNext": "كتم أذان الصلاة القادمة",
+  "homeUnmuteNext": "إلغاء كتم الأذان القادم",
   "homeStart": "البداية",
   "homeSunsetAt": "الغروب {time}",
   "@homeSunsetAt": {
@@ -222,6 +224,7 @@
   },
   "notifUpdateAvailable": "إصدار مواقيت {version} متاح",
   "notifUpdateAvailableBeta": "إصدار مواقيت {version} متاح (تجريبي)",
+  "updateNotificationFallback": "إصدار جديد من مواقيت جاهز للتثبيت.",
   "@notifUpdateAvailable": {
     "placeholders": {
       "version": {
@@ -498,7 +501,7 @@
   "updateChannelBetaDescription": "إصدارات مبكرة بأحدث الميزات. قد تكون أقل استقرارًا.",
   "updateBetaBadge": "تجريبي",
   "updateNoBetaRelease": "لا يوجد إصدار تجريبي بعد · الإصدار {version} مثبّت",
-  "updateBannerBodyOnChannel": "إصدار مواقيت v{version} جاهز للتثبيت ({channel})",
+  "updateBannerBodyOnChannel": "إصدار مواقيت {version} جاهز للتثبيت ({channel})",
   "updateSecurityNote": "يجب أن يكون رابط APK ببروتوكول HTTPS وأن يتم التحقق من SHA-256 قبل التثبيت.",
   "updateDownloadSize": "حجم التنزيل",
   "updatePublished": "تاريخ النشر",
@@ -645,14 +648,14 @@
     "description": "Heading of the per-prayer adhan mode selector."
   },
   "widgetTitle": "أداة الشاشة الرئيسية",
-  "widgetDesc": "اختر ما تعرضه الأداة وشغّل الإجراءات السريعة.",
-  "widgetSizeSmall": "صغيرة",
+  "widgetDesc": "بطاقة ثابتة مقاس 2×2 تضم الصلاة القادمة والعد التنازلي والوقت والموقع والتاريخ الهجري وترتيب الصلوات.",
+  "widgetSizeSmall": "ثابتة 2×2",
   "widgetSizeMedium": "متوسطة",
   "widgetNextPrayer": "الصلاة القادمة",
   "widgetHijriDate": "التاريخ الهجري",
-  "widgetHijriDateHint": "يظهر في الأداة المتوسطة عند التفعيل.",
+  "widgetHijriDateHint": "يظهر في الأداة عند التفعيل.",
   "widgetQuickActions": "إجراءات سريعة",
-  "widgetQuickActionsHint": "إظهار تلميح المواقيت في الأداة المتوسطة.",
+  "widgetQuickActionsHint": "إظهار تلميح المواقيت في الأداة.",
   "widgetOpenTimes": "فتح المواقيت",
   "widgetSilenceAdhan": "إسكات الأذان",
   "widgetPreview": "معاينة",
@@ -948,7 +951,7 @@
   "@hijriEventMawlid": {
     "description": "Name of a well-known Hijri calendar event."
   },
-  "widgetSizeHint": "أضف الأداة ثم اسحب حافتها للتبديل بين الصغيرة والمتوسطة.",
+  "widgetSizeHint": "الأداة بطاقة ثابتة مقاس 2×2: جميع التفاصيل تظهر دون تغيير الحجم.",
   "@widgetSizeHint": {
     "description": "Explains that the launcher chooses the widget size."
   },

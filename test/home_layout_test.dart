@@ -6,7 +6,6 @@ import 'package:mawaqit/data/models/prayer_time.dart';
 import 'package:mawaqit/features/home/home_controller.dart';
 import 'package:mawaqit/features/home/home_screen.dart';
 import 'package:mawaqit/features/home/widgets/countdown_hero.dart';
-import 'package:mawaqit/features/home/widgets/prayer_schedule_tile.dart';
 import 'package:mawaqit/l10n/enum_localization.dart';
 import 'package:mawaqit/l10n/gen/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,9 +36,15 @@ void main() {
                 home: home,
               );
 
+              final l10n = AppLocalizations.of(
+                tester.element(find.byType(HomeScreen)),
+              );
+
               expect(tester.takeException(), isNull);
               expect(find.byType(CountdownHero), findsOneWidget);
-              expect(find.byType(PrayerScheduleTile), findsNWidgets(5));
+              expect(find.byKey(const Key('home-next-mute')), findsOneWidget);
+              // The schedule moved to Times; Home stays one answer + one action.
+              expect(find.text(l10n.homeDailySchedule), findsNothing);
             },
           );
         }
@@ -85,10 +90,15 @@ void main() {
       findsNothing,
       reason: 'Settings lives in the bottom navigation, not the Home app bar',
     );
+    final mute = find.byKey(const Key('home-next-mute'));
+    expect(mute, findsOneWidget);
+    final muteSemantics = tester.widget<Semantics>(
+      find.ancestor(of: mute, matching: find.byType(Semantics)).first,
+    );
     expect(
-      find.bySemanticsLabel(RegExp('Dhuhr adhan|adhan')),
-      findsWidgets,
-      reason: 'each mute control is its own toggle',
+      muteSemantics.properties.label,
+      l10n.homeSilenceNext,
+      reason: 'the single mute control is announced on its own',
     );
   });
 
@@ -145,7 +155,7 @@ void main() {
     expect(
       builds.value,
       initialBuilds,
-      reason: 'only the countdown and sunset leaves may rebuild on a tick',
+      reason: 'only the countdown leaf may rebuild on a tick',
     );
   });
 }

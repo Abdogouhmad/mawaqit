@@ -12,11 +12,12 @@ class UpdateStore {
   static const String kLastUpdateCheckKey = 'last_update_check_ms';
   static const String kLastUpdateCheckResultKey = 'last_update_check_result';
 
-  /// Latest release the user was already alerted about, so the push-notify
-  /// fires exactly once per version (brewline-style `kLastUpdateNotifiedKey`).
+  /// Latest release the user was already alerted about, stored as a
+  /// `channel:canonical-version` identity so the push-notify fires exactly once
+  /// per release (brewline-style `kLastUpdateNotifiedKey`).
   static const String kLastUpdateNotifiedKey = 'last_update_notified_version';
 
-  /// Version whose global banner was dismissed. A newer version brings it back.
+  /// Identity whose global banner was dismissed. A newer version brings it back.
   static const String kDismissedVersionKey = 'update_dismissed_version';
 
   /// Whether automatic (foreground) checks are enabled — on by default.

@@ -41,6 +41,15 @@ abstract final class PrayerKeys {
   static String occurrenceId(DateTime date, PrayerKind kind) =>
       '${_dayStamp(date)}_${id(kind)}';
 
+  /// Id of the occurrence [prayer] actually points at.
+  ///
+  /// An entry returned as "next" can be tomorrow's Fajr after Isha, so callers
+  /// must not substitute `now` for its date: that would mute today's already-
+  /// passed Fajr. Keeping the rule here gives both the Home mute button and the
+  /// Settings quick action the same answer.
+  static String? occurrenceIdFor(PrayerTime? prayer) =>
+      prayer == null ? null : occurrenceId(prayer.time, prayer.kind);
+
   /// Parses an [occurrenceId] back into its date and prayer. `null` when the
   /// value is malformed, which is how stale mute entries from a previous
   /// install get filtered out.
