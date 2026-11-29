@@ -1,13 +1,13 @@
 {
-  "latestVersionName": "",
-  "latestVersionCode": 0,
+  "latestVersionName": "1.1.2-beta.1",
+  "latestVersionCode": 10102,
   "minSupportedVersionCode": 3,
   "mandatory": false,
-  "apkUrl": "",
-  "sha256": "",
-  "size": 0,
-  "releaseNotes": "No beta release has been published yet. Beta builds are published manually via workflow_dispatch (channel=beta) as GitHub prereleases and are offered only through this manifest; stable releases continue to use update_manifest.json.",
-  "publishedAt": "2026-11-22T00:00:00.000000+00:00",
+  "apkUrl": "https://github.com/Abdogouhmad/mawaqit/releases/download/v1.1.2-beta.1/mawaqit-v1.1.2-beta.1-universal.apk",
+  "sha256": "dcd2527661076ea0ec6c42dca14cb0389a27dcb72b69d935770d108843ceb82b",
+  "size": 76048383,
+  "releaseNotes": "## Mawaqit 1.1.2-beta.1\n\nA focused beta of the Home screen and Android home-screen widget ahead of the next stable pass.\n\n### Changed\n\n- Refreshed the Home countdown: the prayer name, countdown and time detail now stack cleanly at 200% text while keeping the normal single-line hero on standard text sizes.\n- Redesigned the 2×2 widget around the two facts that matter at a glance — the next prayer and its countdown — leaving more room at large system text.\n- The 4×2 widget now puts the absolute prayer time beside the countdown, keeps the five-prayer day strip, and shares its last row with a short localized Times hint.\n- Widget settings now explains where the optional Hijri date and Times hint appear instead of repeating the switch labels.\n\n### Notes\n\n- Still a beta: the stable channel is unchanged until the recorded on-device smoke pass is complete.\n- OTA updates remain opt-in per channel and verify the APK SHA-256 before install.",
+  "publishedAt": "2026-11-25T17:03:47.115621+00:00",
   "channel": "beta",
   "isPrerelease": true
 }
