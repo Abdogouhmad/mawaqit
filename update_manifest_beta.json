@@ -1,13 +1,13 @@
 {
-  "latestVersionName": "1.3.0-beta.1",
-  "latestVersionCode": 10300,
+  "latestVersionName": "1.4.0-beta.1",
+  "latestVersionCode": 10400,
   "minSupportedVersionCode": 3,
   "mandatory": false,
-  "apkUrl": "https://github.com/Abdogouhmad/mawaqit/releases/download/v1.3.0-beta.1/mawaqit-v1.3.0-beta.1-universal.apk",
-  "sha256": "7aa11a1a9a2541cab5eb282582fd51830b7b23a10c3c683735a5337c11774b82",
+  "apkUrl": "https://github.com/Abdogouhmad/mawaqit/releases/download/v1.4.0-beta.1/mawaqit-v1.4.0-beta.1-universal.apk",
+  "sha256": "e5e4142fe214595460803b3b72f27a55bbac0bc38faf4e745c70ac3853b8cd36",
   "size": 76048123,
-  "releaseNotes": "## Mawaqit 1.3.0-beta.1\n\nThe 1.3.0 beta: a calmer Home, a simpler widget, and both OTA channels on the right track.\n\n### Added\n\n- Home shows the five daily prayers again in one quiet card with a thin timeline rail, localized names and tabular times. The active row follows the countdown hero.\n\n### Changed\n\n- The Home list is deliberately minimal: no per-row mute buttons or duplicate countdown pills; the single \"Silence next adhan\" action remains on the hero.\n- The launcher widget is now one fixed 2×2 card with only the brand mark, location, next prayer, live countdown, absolute time and the five-dot sequence. Hijri and the Times hint were removed.\n- Widget settings describe the simplified card instead of offering switches that no longer change it.\n\n### Fixed\n\n- Stable and beta OTA manifests now point at current builds (1.3.0 and 1.3.0-beta.1); neither track keeps offering an older release.\n- A prerelease written to the stable manifest fails closed instead of reporting \"up to date\", and notifications/dismissals are remembered separately per channel so switching tracks cannot resurrect an old banner.\n- The native widget clock keeps refreshing the countdown and prayer sequence every minute.\n\n### Notes\n\n- Beta build: OTA updates remain opt-in per channel and verify the APK SHA-256 before install.",
-  "publishedAt": "2026-11-29T20:10:46.151072+00:00",
+  "releaseNotes": "## Mawaqit 1.4.0-beta.1\n\nA focused beta for the Home daily schedule and the Android home-screen widget.\n\n### Changed\n\n- **Home's daily schedule is a simpler list.** The five prayers now sit in one rounded card with tabular times, a single filled row for the next prayer and dimmed passed rows. The timeline rail, per-row borders and extra chrome are gone.\n- **The 2×2 launcher widget has room to breathe.** Its content is inset from the card edge so the rounded corners no longer crowd the location, prayer, countdown and footer rows.\n\n### Notes\n\n- Still a beta: the stable channel stays on 1.3.0 until this build gets an on-device pass.\n- OTA updates remain opt-in per channel and verify the APK SHA-256 before install.",
+  "publishedAt": "2026-12-05T13:58:35.402690+00:00",
   "channel": "beta",
   "isPrerelease": true
 }
