@@ -315,7 +315,7 @@ const HWWidget _standardCard = HWSizedBox.expand(
       ),
     ),
     child: HWPadding(
-      padding: HWEdgeInsets.all(WidgetTokens.spaceXs),
+      padding: HWEdgeInsets.all(WidgetTokens.insetContent),
       child: HWColumn(
         crossAxisAlignment: HWCrossAxisAlignment.start,
         mainAxisAlignment: HWMainAxisAlignment.spaceBetween,
@@ -336,7 +336,7 @@ const HWWidget _amoledCard = HWSizedBox.expand(
       ),
     ),
     child: HWPadding(
-      padding: HWEdgeInsets.all(WidgetTokens.spaceXs),
+      padding: HWEdgeInsets.all(WidgetTokens.insetContent),
       child: HWColumn(
         crossAxisAlignment: HWCrossAxisAlignment.start,
         mainAxisAlignment: HWMainAxisAlignment.spaceBetween,

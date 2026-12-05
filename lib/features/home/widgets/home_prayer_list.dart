@@ -6,7 +6,7 @@ import 'package:mawaqit/l10n/gen/app_localizations.dart';
 import 'package:mawaqit/shared/components/section_header.dart';
 import 'package:mawaqit/shared/ui/app_card.dart';
 
-/// The five daily prayers, restored to Home in 1.3.0 as one quiet card.
+/// The five daily prayers as one quiet card on Home.
 ///
 /// Status is derived from the same [PrayerTime] instances the countdown hero
 /// uses, so the highlighted row cannot drift from the hero after midnight or
@@ -49,16 +49,19 @@ class HomePrayerList extends StatelessWidget {
           icon: Icons.schedule_outlined,
         ),
         AppCard(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          // The card is only the frame: each row owns its own rounded highlight,
+          // so the outer fill stays a quiet edge instead of a second selection.
+          padding: const EdgeInsets.all(AppSpacing.xs),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (var i = 0; i < prayers.length; i++)
+              for (var i = 0; i < prayers.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.xxs),
                 PrayerScheduleTile(
                   prayer: prayers[i],
                   status: _statusOf(prayers[i]),
-                  isLast: i == prayers.length - 1,
                 ),
+              ],
             ],
           ),
         ),

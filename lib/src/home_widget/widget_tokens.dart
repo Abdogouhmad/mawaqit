@@ -19,6 +19,13 @@ abstract final class WidgetTokens {
   static const double spaceXs = 4;
   static const double spaceXxs = 2;
 
+  /// Inset between the card edge and its content.
+  ///
+  /// The 2×2 card has a 24dp corner radius, so the old 4dp gap left text
+  /// brushing the curve. A full spacing step keeps every row clear of the
+  /// border without spending enough height to crowd the five-prayer footer.
+  static const double insetContent = spaceXl;
+
   // AppRadius.md / lg.
   static const double radiusMd = 14;
   static const double radiusLg = 24;

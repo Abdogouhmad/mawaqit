@@ -60,7 +60,7 @@ class PrayerWidgetHomeWidget : GlanceAppWidget() {
     val hwPreviewData =
         PrayerWidgetData.fromPreferences(HomeWidgetPlugin.getData(context))
     return listOf(
-      "71bff693",
+      "59e84b63",
       hwLocales.joinToString(","),
       hwPreviewData.toString(),
     ).joinToString("|")
@@ -79,7 +79,7 @@ class PrayerWidgetHomeWidget : GlanceAppWidget() {
                         Box(
                             modifier = GlanceModifier.fillMaxSize().background(ColorProvider(day = Color(0xFF000000), night = Color(0xFF000000))).cornerRadius(23.0.dp)
                         ) {
-                            Column(modifier = GlanceModifier.fillMaxSize().padding(start = 4.0.dp, top = 4.0.dp, end = 4.0.dp, bottom = 4.0.dp), horizontalAlignment = Alignment.Start) {
+                            Column(modifier = GlanceModifier.fillMaxSize().padding(start = 12.0.dp, top = 12.0.dp, end = 12.0.dp, bottom = 12.0.dp), horizontalAlignment = Alignment.Start) {
                                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Image(modifier = GlanceModifier.size(16.dp), provider = ImageProvider(HomeWidgetFonts.iconBitmap(context, R.font.hw_font_prayer_widget__icons_materialicons, 0xF0355, 16f)), contentDescription = null, colorFilter = ColorFilter.tint(ColorProvider(day = Color(0xFF0F5C4A), night = Color(0xFF4ADE80))))
                                     Text(modifier = GlanceModifier.padding(start = 2.0.dp, top = 0.0.dp, end = 0.0.dp, bottom = 0.0.dp), text = widgetData.locationShort ?: "", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Medium))
@@ -156,7 +156,7 @@ class PrayerWidgetHomeWidget : GlanceAppWidget() {
                         Box(
                             modifier = GlanceModifier.fillMaxSize().background(ColorProvider(day = Color(0xFFF7F8F5), night = Color(0xFF131A16))).cornerRadius(23.0.dp)
                         ) {
-                            Column(modifier = GlanceModifier.fillMaxSize().padding(start = 4.0.dp, top = 4.0.dp, end = 4.0.dp, bottom = 4.0.dp), horizontalAlignment = Alignment.Start) {
+                            Column(modifier = GlanceModifier.fillMaxSize().padding(start = 12.0.dp, top = 12.0.dp, end = 12.0.dp, bottom = 12.0.dp), horizontalAlignment = Alignment.Start) {
                                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Image(modifier = GlanceModifier.size(16.dp), provider = ImageProvider(HomeWidgetFonts.iconBitmap(context, R.font.hw_font_prayer_widget__icons_materialicons, 0xF0355, 16f)), contentDescription = null, colorFilter = ColorFilter.tint(ColorProvider(day = Color(0xFF0F5C4A), night = Color(0xFF4ADE80))))
                                     Text(modifier = GlanceModifier.padding(start = 2.0.dp, top = 0.0.dp, end = 0.0.dp, bottom = 0.0.dp), text = widgetData.locationShort ?: "", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Medium))

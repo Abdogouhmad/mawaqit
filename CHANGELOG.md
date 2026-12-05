@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Home's daily schedule is a simpler list.** The five prayers now sit in one
+  rounded card with tabular times, a single filled row for the next prayer and
+  dimmed passed rows; the timeline rail and per-row borders are gone.
+- **The 2×2 launcher widget has room to breathe.** Its content is inset far
+  enough from the card edge that the rounded corners no longer crowd the
+  location, prayer and footer rows.
+
 ## [1.3.0] - 2026-11-29
 
 A calmer Home and a simpler widget, backed by OTA channels that now serve the

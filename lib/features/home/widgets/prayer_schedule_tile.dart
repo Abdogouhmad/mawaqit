@@ -11,25 +11,21 @@ enum PrayerTileStatus { passed, active, upcoming }
 
 /// One row in the Home prayer list.
 ///
-/// The five rows share a single card and a hairline rail on the leading side,
-/// so they read as one sequence rather than five unrelated cards. Only the
-/// active row takes a filled container — that is a state, not decoration — and
-/// everything else stays quiet: name, time and a small timeline mark. Mute
-/// controls and the duplicate countdown pill were removed in 1.3.0; the hero
-/// above owns the countdown and its single "Silence next adhan" action.
+/// The five rows share one rounded card and read as a plain list: name on the
+/// leading side, tabular time on the trailing edge. The active row is the only
+/// one with a fill, and a reserved dot slot before its time lets the pulse line
+/// up without shifting the other rows. Passed rows step back through ink
+/// weight rather than extra chrome, so there is no timeline rail, border or
+/// per-row action left to compete with the countdown hero above.
 class PrayerScheduleTile extends StatelessWidget {
   const PrayerScheduleTile({
     super.key,
     required this.prayer,
     required this.status,
-    this.isLast = false,
   });
 
   final PrayerTime prayer;
   final PrayerTileStatus status;
-
-  /// Hides the connecting rail on the final prayer of the day.
-  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +39,7 @@ class PrayerScheduleTile extends StatelessWidget {
     final foreground = active
         ? scheme.onPrimaryContainer
         : passed
-        ? scheme.onSurfaceVariant.withValues(alpha: AppOpacity.secondaryText)
+        ? scheme.onSurfaceVariant.withValues(alpha: AppOpacity.passedTime)
         : scheme.onSurface;
 
     return Semantics(
@@ -54,113 +50,51 @@ class PrayerScheduleTile extends StatelessWidget {
         curve: AppMotion.standard,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
+          vertical: AppSpacing.lg,
         ),
         decoration: BoxDecoration(
           color: active ? scheme.primaryContainer : AppColors.transparent,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(
-            color: active
-                ? AppColors.transparent
-                : scheme.outlineVariant.withValues(alpha: AppOpacity.hairline),
-          ),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
         child: Row(
           children: [
-            _TimelineMarker(
-              scheme: scheme,
-              active: active,
-              passed: passed,
-              isLast: isLast,
-            ),
-            const SizedBox(width: AppSpacing.lg),
-            // Both text columns live inside one flex child so the name can take
-            // the leftover width while the clock is allowed to shrink at 200%
-            // text. A top-level `UiText` for the clock kept its intrinsic width
-            // and overflowed the row at 360dp in AR/EN.
             Expanded(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: UiText(
-                      name,
-                      type: UiTextType.titleMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      color: foreground,
-                      fontWeight: active ? AppWeight.bold : AppWeight.medium,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Flexible(
-                    child: UiText(
-                      time,
-                      type: UiTextType.titleMedium,
-                      textAlign: TextAlign.end,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      color: foreground,
-                      fontWeight: active ? AppWeight.bold : AppWeight.medium,
-                      style: const TextStyle(
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                ],
+              child: UiText(
+                name,
+                type: UiTextType.titleMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                color: foreground,
+                fontWeight: active ? AppWeight.bold : AppWeight.medium,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            // Every row reserves the same slot so the times stay aligned; only
+            // the next prayer actually paints a dot there.
+            SizedBox(
+              width: AppSize.pulseDot,
+              height: AppSize.pulseDot,
+              child: active
+                  ? PulseDot(color: scheme.onPrimaryContainer, glow: false)
+                  : null,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Flexible(
+              child: UiText(
+                time,
+                type: UiTextType.titleMedium,
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                color: foreground,
+                fontWeight: active ? AppWeight.bold : AppWeight.medium,
+                style: const TextStyle(
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _TimelineMarker extends StatelessWidget {
-  const _TimelineMarker({
-    required this.scheme,
-    required this.active,
-    required this.passed,
-    required this.isLast,
-  });
-
-  final ColorScheme scheme;
-  final bool active;
-  final bool passed;
-  final bool isLast;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: AppSpacing.touch,
-      height: AppSpacing.touch,
-      child: Stack(
-        alignment: AlignmentDirectional.center,
-        children: [
-          if (!isLast)
-            Container(
-              width: AppStroke.hairline,
-              height: AppSpacing.touch,
-              color: scheme.outlineVariant.withValues(
-                alpha: AppOpacity.hairline,
-              ),
-            ),
-          if (active)
-            PulseDot(color: scheme.onPrimaryContainer, glow: false)
-          else
-            Container(
-              width: AppSize.pulseDot,
-              height: AppSize.pulseDot,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: passed
-                    ? scheme.outlineVariant.withValues(
-                        alpha: AppOpacity.faintMark,
-                      )
-                    : scheme.onSurfaceVariant,
-              ),
-            ),
-        ],
       ),
     );
   }

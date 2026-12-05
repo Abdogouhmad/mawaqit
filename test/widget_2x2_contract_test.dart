@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mawaqit/src/home_widget/widget_tokens.dart';
 
 /// The 2×2 redesign is a contract, not a preference: every fact must be in the
 /// one card a launcher can pin, and the generated native widget must not offer
@@ -86,6 +87,18 @@ void main() {
     expect(xml, contains('android:targetCellHeight="2"'));
     expect(xml, contains('android:minResizeWidth="110dp"'));
     expect(xml, contains('android:maxResizeWidth="110dp"'));
+  });
+
+  test('content is inset from the rounded 2×2 border', () {
+    final inset = '${WidgetTokens.insetContent.toStringAsFixed(1)}.dp';
+    expect(source, contains('WidgetTokens.insetContent'));
+    expect(
+      kotlin,
+      contains(
+        'padding(start = $inset, top = $inset, end = $inset, bottom = $inset)',
+      ),
+      reason: 'the card content must clear the 24dp corner radius',
+    );
   });
 
   test('generated native code has no alternate size branch', () {
