@@ -106,11 +106,15 @@ class HomeController extends AsyncNotifier<HomeState> {
   /// them. See [build].
   AppSettings _settings = const AppSettings();
 
-  /// Guards the launch-only work in [_runLaunchWorkOnce]. `build()` re-runs on
-  /// every `ref.invalidate(homeControllerProvider)` — pull-to-refresh included
-  /// — so without this a refresh would re-initialise the alarm pipeline and
-  /// re-check for updates over the network.
-  bool _launchWorkDone = false;
+  /// The launch-only work (alarm-pipeline init + daily WorkManager
+  /// registration), shared by every caller that needs it.
+  ///
+  /// Held as a future rather than a boolean guard: scheduling must wait for
+  /// [NotificationService.init] to finish, because a schedule that runs first
+  /// resolves the adhan sound before the installed application id has been
+  /// primed and arms the native alarms with no sound at all. A plain boolean
+  /// guard let that race happen on every cold start.
+  Future<bool>? _launchWork;
 
   /// Next-prayer time the live pre-prayer reminder already fired for — guards
   /// the boundary test below so one reminder rings per occurrence, no matter
@@ -132,7 +136,10 @@ class HomeController extends AsyncNotifier<HomeState> {
       _onSettingsChanged(value);
     });
 
-    unawaited(_runLaunchWorkOnce());
+    // Start the launch work now, but never block the first paint on it: the
+    // cached day can render immediately. [_apply] awaits this same future
+    // before arming the day, so the two can never run out of order.
+    unawaited(_ensureLaunchWork());
 
     // The ticker exists to catch prayer boundaries (and midnight), not to
     // repaint the countdown: the screen derives that from [homeClockProvider].
@@ -164,13 +171,23 @@ class HomeController extends AsyncNotifier<HomeState> {
   /// Launch-only work: initialise the alarm pipeline and register the periodic
   /// reschedule. Update checks now live in a host above the router.
   ///
-  /// Deliberately *not* inline in [build]. It is idempotent-by-guard rather
-  /// than idempotent-by-nature: re-registering the WorkManager task rewrites
-  /// its schedule, and re-checking for updates costs a network round trip on
-  /// every cold start that a plain refresh shouldn't need.
-  Future<void> _runLaunchWorkOnce() async {
-    if (_launchWorkDone) return;
-    _launchWorkDone = true;
+  /// Deliberately *not* inline in [build]: the day can render from cache while
+  /// this runs. The returned future is what [_apply] waits on, so scheduling
+  /// can never overtake plugin initialisation.
+  Future<bool> _ensureLaunchWork() {
+    final active = _launchWork;
+    if (active != null) return active;
+    final future = _runLaunchWorkOnce();
+    _launchWork = future;
+    return future;
+  }
+
+  /// Returns whether the pipeline is ready to schedule against.
+  ///
+  /// A transient failure clears [_launchWork] so the next refresh or rollover
+  /// retries it instead of leaving the process unable to arm anything until
+  /// the app is restarted.
+  Future<bool> _runLaunchWorkOnce() async {
     try {
       // Hand the notification layer the *user's* chosen language, not the
       // device locale, so the very first scheduled notification is already in
@@ -181,10 +198,23 @@ class HomeController extends AsyncNotifier<HomeState> {
         PlatformDispatcher.instance.locale,
       );
       await ref.read(notificationServiceProvider).init(locale: locale);
-      await BackgroundScheduler.registerDailyReschedule();
     } catch (error) {
       debugPrint('HomeController launch work failed: $error');
+      _launchWork = null;
+      return false;
     }
+
+    // Best-effort: failing to register the periodic reschedule must not stop
+    // today's alarms from being armed. The app still re-arms on launch, on
+    // midnight and on a settings change; WorkManager is only the safety net.
+    try {
+      await BackgroundScheduler.registerDailyReschedule();
+    } catch (error) {
+      debugPrint(
+        'HomeController could not register the daily reschedule: $error',
+      );
+    }
+    return true;
   }
 
   /// Re-derives the day against new settings without tearing the screen down.
@@ -282,15 +312,27 @@ class HomeController extends AsyncNotifier<HomeState> {
   /// Fires notification scheduling for [day] without blocking, and refreshes
   /// the Android home-screen widget with the same day's snapshot.
   void _apply(PrayerDay day, AppSettings settings, {String? locationShort}) {
-    unawaited(
-      ref
-          .read(notificationServiceProvider)
-          .scheduleDay(day, settings)
-          .catchError((_) {}),
-    );
+    unawaited(_armDay(day, settings));
     unawaited(
       PrayerWidgetService.sync(day, settings, locationShort: locationShort),
     );
+  }
+
+  /// Arms [day] once the notification pipeline is ready.
+  ///
+  /// This is the fix for the "silent adhan after a cold start" race: the old
+  /// code launched init and scheduling side by side, so scheduling could win
+  /// and resolve the adhan to an empty sound before [NotificationService.init]
+  /// had primed the installed application id. Waiting here costs nothing on
+  /// screen — the day is already rendered from the cached fix.
+  Future<void> _armDay(PrayerDay day, AppSettings settings) async {
+    final ready = await _ensureLaunchWork();
+    if (!ready || !ref.mounted) return;
+    try {
+      await ref.read(notificationServiceProvider).scheduleDay(day, settings);
+    } catch (error) {
+      debugPrint('HomeController could not arm today: $error');
+    }
   }
 
   /// Polls a fresh GPS fix in the background and, when the coordinates moved

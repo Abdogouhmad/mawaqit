@@ -565,7 +565,16 @@ class NotificationService {
   /// delete the alarms A had just armed. Queueing makes the last caller win
   /// with a complete set instead of a mixture.
   Future<void> scheduleDay(PrayerDay day, AppSettings settings) {
-    final next = _scheduleQueue.then((_) => _scheduleDayNow(day, settings));
+    final next = _scheduleQueue.then((_) async {
+      // If init is already in flight, let it finish first. A schedule that
+      // runs mid-init resolves the adhan sound before the installed
+      // application id is primed and sends the native engine an empty sound —
+      // the cold-start "adhan fires but stays silent" race. Awaiting the
+      // shared future is cheap once init has completed.
+      final initialising = _initFuture;
+      if (initialising != null) await initialising;
+      await _scheduleDayNow(day, settings);
+    });
     _scheduleQueue = next.then<void>(
       (_) {},
       onError: (Object _, StackTrace _) {},
