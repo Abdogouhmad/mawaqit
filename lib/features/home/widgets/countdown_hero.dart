@@ -165,7 +165,9 @@ class _CountdownText extends StatelessWidget {
               ),
             ),
             TextSpan(
-              text: 'in ',
+              // Localized: this used to be a hardcoded English "in", so the
+              // Arabic and French hero read "Maghrib in 01:23".
+              text: '${AppLocalizations.of(context).homeCountdownPrefix} ',
               style: AppTheme.numerals(
                 base.copyWith(
                   color: scheme.onSurfaceVariant,

@@ -19,6 +19,7 @@ import 'package:mawaqit/shared/ui/app_button.dart';
 import 'package:mawaqit/shared/ui/app_card.dart';
 import 'package:mawaqit/shared/ui/app_icon_button.dart';
 import 'package:mawaqit/shared/ui/app_loading_state.dart';
+import 'package:mawaqit/shared/ui/app_mark.dart';
 import 'package:mawaqit/shared/ui/ui_text.dart';
 
 /// The Home tab: the next prayer, then a quiet day at a glance.
@@ -110,11 +111,7 @@ class _HomeHeader extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Row(
         children: [
-          Icon(
-            Icons.calendar_today_outlined,
-            size: AppIconSize.xxl,
-            color: scheme.primary,
-          ),
+          const AppMark(size: AppMark.headerSize),
           const SizedBox(width: AppSpacing.md),
           const Flexible(
             child: UiText(
@@ -171,29 +168,62 @@ class _HomeBody extends StatelessWidget {
       return _HomeError(message: state.error ?? l10n.homeErrorBody);
     }
 
-    return Column(
+    final hero = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: AppSpacing.xs),
-        if (state.isTraveling) ...[
-          _TravelBanner(name: state.travelName ?? ''),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        _DateLine(
-          now: state.now,
-          locationName: state.locationName,
-          scheme: scheme,
-        ),
-        const SizedBox(height: AppSpacing.block),
         _LiveCountdown(
           nextPrayer: state.nextPrayer,
           currentPrayer: state.currentPrayer,
         ),
         const SizedBox(height: AppSpacing.sm),
         _NextPrayerMute(nextPrayer: state.nextPrayer),
-        const SizedBox(height: AppSpacing.block),
-        HomePrayerList(day: day, now: state.now, nextPrayer: state.nextPrayer),
       ],
+    );
+    final schedule = HomePrayerList(
+      day: day,
+      now: state.now,
+      nextPrayer: state.nextPrayer,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // A tablet or unfolded foldable has room for the two answers Home
+        // gives — "what is next?" and "what is the rest of today?" — beside
+        // each other instead of one long ribbon. Phones keep the original
+        // single column.
+        final wide = constraints.maxWidth >= AppLayout.wideBreakpoint;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: AppSpacing.xs),
+            if (state.isTraveling) ...[
+              _TravelBanner(name: state.travelName ?? ''),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            _DateLine(
+              now: state.now,
+              locationName: state.locationName,
+              scheme: scheme,
+            ),
+            SizedBox(height: wide ? AppSpacing.giga : AppSpacing.block),
+            if (wide)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: hero),
+                  const SizedBox(width: AppSpacing.giga),
+                  Expanded(child: schedule),
+                ],
+              )
+            else ...[
+              hero,
+              const SizedBox(height: AppSpacing.block),
+              schedule,
+            ],
+          ],
+        );
+      },
     );
   }
 }

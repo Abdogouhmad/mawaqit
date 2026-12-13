@@ -13,11 +13,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The adhan can no longer be armed before the notification engine is ready.**
+  On a cold start Home sometimes scheduled the day while plugin initialisation
+  was still running, so the native alarms were handed an empty sound and the
+  adhan rang silently — or not at all. Scheduling now waits for that
+  initialisation, and a failed WorkManager registration no longer blocks the
+  day's alarms on its own.
+- **The Home countdown is localized.** The preposition before the countdown was
+  hardcoded in English, so Arabic and French read "Maghrib in 01:23".
+
 ### Changed
 
 - **Home's daily schedule is a simpler list.** The five prayers now sit in one
   rounded card with tabular times, a single filled row for the next prayer and
   dimmed passed rows; the timeline rail and per-row borders are gone.
+- **Home uses a wide screen instead of stretching one column.** On a tablet or
+  an unfolded foldable the countdown and the five-prayer card sit side by side;
+  phones keep the single column. The app's content cap widened from 600dp to
+  720dp so the month grid gets the same room.
+- **Home's masthead carries the app mark** instead of a generic calendar glyph.
 - **The 2×2 launcher widget has room to breathe.** Its content is inset far
   enough from the card edge that the rounded corners no longer crowd the
   location, prayer and footer rows.

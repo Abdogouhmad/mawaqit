@@ -388,6 +388,7 @@
   "notifLiveActionDismiss": "تجاهل",
   "homeDayBeginsWith": "يبدأ اليوم بـ {prayer}",
   "homePrayerEnded": "انتهى وقت {prayer} في {time}",
+  "homeCountdownPrefix": "بعد",
   "widgetIn": "بعد {countdown}",
   "accessGrantedAutomatically": "{permission} ممنوح تلقائيًا في هذا الإصدار من أندرويد — لا حاجة لأي إجراء.",
   "hijriMonth1": "محرم",

@@ -154,6 +154,7 @@ abstract final class AppSize {
 
   /// Empty-state icon disc and brand-mark sizes.
   static const double emptyStateDisc = AppSpacing.block * 2;
+  static const double markHeader = 30;
   static const double markAbout = 72;
   static const double markFooter = 44;
 
@@ -259,7 +260,15 @@ abstract final class AppLayout {
   const AppLayout._();
 
   /// Phone-first content stops stretching here on tablets and foldables.
-  static const double maxContentWidth = 600;
+  ///
+  /// Wide enough for Home's two-column layout and for the month grid to breathe
+  /// without turning a tablet into a single narrow ribbon of content.
+  static const double maxContentWidth = 720;
+
+  /// Content width at which Home can put the hero and the prayer list side by
+  /// side instead of stacking them. Measured on the *content* box (after the
+  /// screen gutters), not the window.
+  static const double wideBreakpoint = 560;
 
   /// A bottom sheet never covers more of the screen than this.
   static const double sheetMaxHeightFactor = 0.7;

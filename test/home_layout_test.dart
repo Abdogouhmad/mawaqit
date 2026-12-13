@@ -6,6 +6,7 @@ import 'package:mawaqit/data/models/prayer_time.dart';
 import 'package:mawaqit/features/home/home_controller.dart';
 import 'package:mawaqit/features/home/home_screen.dart';
 import 'package:mawaqit/features/home/widgets/countdown_hero.dart';
+import 'package:mawaqit/features/home/widgets/home_prayer_list.dart';
 import 'package:mawaqit/features/home/widgets/prayer_schedule_tile.dart';
 import 'package:mawaqit/l10n/enum_localization.dart';
 import 'package:mawaqit/l10n/gen/app_localizations.dart';
@@ -136,6 +137,49 @@ void main() {
       findsWidgets,
       reason: 'the hero remains announced as one next-prayer unit',
     );
+  });
+
+  testWidgets('a wide window puts the hero and schedule side by side', (
+    tester,
+  ) async {
+    await _pumpHome(
+      tester,
+      width: 820,
+      locale: const Locale('en'),
+      theme: _theme('light', false),
+      scale: 1,
+      home: home,
+    );
+
+    expect(tester.takeException(), isNull);
+    final hero = tester.getRect(find.byType(CountdownHero));
+    final schedule = tester.getRect(find.byType(HomePrayerList));
+
+    expect(
+      schedule.left,
+      greaterThan(hero.right),
+      reason: 'the schedule sits in the second column',
+    );
+    expect(
+      schedule.top,
+      lessThan(hero.bottom),
+      reason: 'the two columns start on the same row',
+    );
+  });
+
+  testWidgets('the wide layout holds at 2x in Arabic', (tester) async {
+    await _pumpHome(
+      tester,
+      width: 820,
+      locale: const Locale('ar'),
+      theme: _theme('dark', true),
+      scale: 2,
+      home: home,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(CountdownHero), findsOneWidget);
+    expect(find.byType(HomePrayerList), findsOneWidget);
   });
 
   testWidgets('a clock tick does not rebuild the Home body', (tester) async {

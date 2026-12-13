@@ -218,6 +218,7 @@
   "notifLiveActionDismiss": "Ignorer",
   "homeDayBeginsWith": "La journée commence par {prayer}",
   "homePrayerEnded": "{prayer} s'est terminée à {time}",
+  "homeCountdownPrefix": "dans",
   "widgetIn": "dans {countdown}",
   "accessGrantedAutomatically": "{permission} est accordé automatiquement sur cette version d'Android — rien à faire.",
   "hijriMonth1": "Mouharram",

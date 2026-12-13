@@ -16,6 +16,9 @@ class AppMark extends StatelessWidget {
   /// Lead size for the About dialog.
   static const double aboutSize = AppSize.markAbout;
 
+  /// Masthead size for the Home header.
+  static const double headerSize = AppSize.markHeader;
+
   /// Sign-off size for the Settings footer.
   static const double footerSize = AppSize.markFooter;
 

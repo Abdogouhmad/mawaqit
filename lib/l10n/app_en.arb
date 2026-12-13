@@ -756,6 +756,10 @@
       "time": {}
     }
   },
+  "homeCountdownPrefix": "in",
+  "@homeCountdownPrefix": {
+    "description": "Word before the live next-prayer countdown on Home, e.g. 'Maghrib in 01:23'"
+  },
   "widgetIn": "in {countdown}",
   "@widgetIn": {
     "description": "Home widget countdown prefix",
