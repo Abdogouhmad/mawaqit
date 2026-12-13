@@ -1,13 +1,13 @@
 {
-  "latestVersionName": "1.4.0-beta.1",
-  "latestVersionCode": 10400,
+  "latestVersionName": "1.5.0-beta.1",
+  "latestVersionCode": 10500,
   "minSupportedVersionCode": 3,
   "mandatory": false,
-  "apkUrl": "https://github.com/Abdogouhmad/mawaqit/releases/download/v1.4.0-beta.1/mawaqit-v1.4.0-beta.1-universal.apk",
-  "sha256": "e5e4142fe214595460803b3b72f27a55bbac0bc38faf4e745c70ac3853b8cd36",
-  "size": 76048123,
-  "releaseNotes": "## Mawaqit 1.4.0-beta.1\n\nA focused beta for the Home daily schedule and the Android home-screen widget.\n\n### Changed\n\n- **Home's daily schedule is a simpler list.** The five prayers now sit in one rounded card with tabular times, a single filled row for the next prayer and dimmed passed rows. The timeline rail, per-row borders and extra chrome are gone.\n- **The 2×2 launcher widget has room to breathe.** Its content is inset from the card edge so the rounded corners no longer crowd the location, prayer, countdown and footer rows.\n\n### Notes\n\n- Still a beta: the stable channel stays on 1.3.0 until this build gets an on-device pass.\n- OTA updates remain opt-in per channel and verify the APK SHA-256 before install.",
-  "publishedAt": "2026-12-05T13:58:35.402690+00:00",
+  "apkUrl": "https://github.com/Abdogouhmad/mawaqit/releases/download/v1.5.0-beta.1/mawaqit-v1.5.0-beta.1-universal.apk",
+  "sha256": "ee0d2bd2660d14fb99ffe8e275566759259e0f97a4b1af173c54ca5a2e4f3891",
+  "size": 76048055,
+  "releaseNotes": "### Fixed\n\n- **The adhan can no longer be armed before the notification engine is ready.** On a cold start Home could schedule the day while plugin initialisation was still running, so the native alarms were handed an empty sound and the adhan rang silently. Scheduling now waits for initialisation, and a failed WorkManager registration can no longer block the day's alarms.\n- **The Home countdown is localized.** Arabic and French no longer read \"Maghrib in 01:23\" in English.\n\n### Changed\n\n- **Home uses a wide screen.** On a tablet or an unfolded foldable the countdown and the five-prayer card sit side by side; phones keep the single column, and the app's content cap widens to 720dp.\n- **Home's masthead carries the app mark** instead of a generic calendar glyph.",
+  "publishedAt": "2026-12-13T17:09:50.296182+00:00",
   "channel": "beta",
   "isPrerelease": true
 }
